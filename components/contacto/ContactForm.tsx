@@ -16,7 +16,7 @@ function retryAfterMinutes(value: string | null): number | null {
 
 export function ContactForm() {
   const t = useTranslations('contacto')
-  const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'error' | 'rate-limited'>('idle')
+  const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'error' | 'invalid' | 'rate-limited'>('idle')
   const [form, setForm] = useState({ nombre: '', email: '', asunto: '', mensaje: '' })
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const [resetSignal, setResetSignal] = useState(0)
@@ -32,7 +32,9 @@ export function ContactForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, turnstileToken }),
       })
-      if (res.status === 429) {
+      if (res.status === 400) {
+        setStatus('invalid')
+      } else if (res.status === 429) {
         setWaitMinutes(retryAfterMinutes(res.headers.get('Retry-After')))
         setStatus('rate-limited')
       } else {
@@ -65,6 +67,7 @@ export function ContactForm() {
         <input
           className="input-base w-full"
           required
+          maxLength={100}
           value={form.nombre}
           onChange={e => setForm(p => ({ ...p, nombre: e.target.value }))}
         />
@@ -75,6 +78,7 @@ export function ContactForm() {
           type="email"
           className="input-base w-full"
           required
+          maxLength={254}
           value={form.email}
           onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
         />
@@ -99,6 +103,7 @@ export function ContactForm() {
         <textarea
           className="input-base w-full h-32 resize-none"
           required
+          maxLength={3000}
           value={form.mensaje}
           onChange={e => setForm(p => ({ ...p, mensaje: e.target.value }))}
         />
@@ -120,6 +125,10 @@ export function ContactForm() {
           {t('form_rate_limit')}
           {waitMinutes !== null && <> {t('form_rate_limit_wait', { minutes: waitMinutes })}</>}
         </p>
+      )}
+
+      {status === 'invalid' && (
+        <p className="text-red-600 text-sm" role="alert">{t('form_invalid')}</p>
       )}
 
       {status === 'error' && (

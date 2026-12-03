@@ -2,9 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { mockSendContacto, mockReserveQuota } = vi.hoisted(() => ({ mockSendContacto: vi.fn(), mockReserveQuota: vi.fn() }))
 vi.mock('@/lib/contacto/contactRateLimit', () => ({ reserveContactQuota: mockReserveQuota }))
-vi.mock('@/lib/email/sendContacto', () => ({ sendContacto: mockSendContacto }))
+vi.mock('@/lib/email/sendContacto', () => ({
+  sendContacto: mockSendContacto,
+  ContactEmailError: class extends Error {
+    constructor(readonly reason: 'configuration' | 'delivery') { super('contact email error') }
+  },
+}))
 
 import { POST } from '../route'
+import { ContactEmailError } from '@/lib/email/sendContacto'
 
 const validBody = {
   nombre: 'Ana', email: 'ana@example.com', asunto: 'otro',
@@ -120,5 +126,78 @@ describe('POST /api/contacto: cuota', () => {
     expect((await POST(request())).status).toBe(400)
     expect(mockReserveQuota).not.toHaveBeenCalled()
     expect(mockSendContacto).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/contacto: errores de correo', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    mockSendContacto.mockReset()
+    mockReserveQuota.mockResolvedValue({ kind: 'allowed' })
+    process.env.TURNSTILE_SECRET_KEY = 'test-secret'
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = 'test-site-key'
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://lacasadelosjuegos.com'
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => siteverify({ success: true, hostname: 'lacasadelosjuegos.com', action: 'contacto' })))
+  })
+
+  it.each([
+    ['delivery', 502],
+    ['configuration', 503],
+  ] as const)('no confirma el envio ante error %s', async (reason, status) => {
+    mockSendContacto.mockRejectedValue(new ContactEmailError(reason))
+    const response = await POST(request())
+    expect(response.status).toBe(status)
+    expect(await response.json()).not.toHaveProperty('ok', true)
+  })
+})
+
+describe('POST /api/contacto: validación de datos', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    mockSendContacto.mockReset()
+    mockReserveQuota.mockReset()
+    mockReserveQuota.mockResolvedValue({ kind: 'allowed' })
+    process.env.TURNSTILE_SECRET_KEY = 'test-secret'
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = 'test-site-key'
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://lacasadelosjuegos.com'
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it.each([
+    [{ ...validBody, nombre: '   ' }, 'nombre vacío'],
+    [{ ...validBody, email: '  ' }, 'email vacío'],
+    [{ ...validBody, asunto: '  ' }, 'asunto vacío'],
+    [{ ...validBody, mensaje: '  \n  ' }, 'mensaje vacío'],
+    [{ ...validBody, nombre: 42 }, 'nombre no textual'],
+    [{ ...validBody, email: {} }, 'email no textual'],
+    [{ ...validBody, asunto: null }, 'asunto no textual'],
+    [{ ...validBody, mensaje: [] }, 'mensaje no textual'],
+    [{ ...validBody, nombre: 'a'.repeat(101) }, 'nombre largo'],
+    [{ ...validBody, email: 'a'.repeat(250) + '@x.com' }, 'email largo'],
+    [{ ...validBody, mensaje: 'x'.repeat(3001) }, 'mensaje largo'],
+    [{ ...validBody, asunto: 'administrador' }, 'asunto no permitido'],
+  ])('rechaza %s (%s) antes de servicios externos', async (body, description) => {
+    expect(description).toBeTruthy()
+    const response = await POST(request(body))
+    expect(response.status).toBe(400)
+    expect(fetch).not.toHaveBeenCalled()
+    expect(mockReserveQuota).not.toHaveBeenCalled()
+    expect(mockSendContacto).not.toHaveBeenCalled()
+  })
+
+  it('rechaza JSON demasiado grande antes de Turnstile y Resend', async () => {
+    const response = await POST(request({ ...validBody, mensaje: 'x'.repeat(17000) }))
+    expect(response.status).toBe(400)
+    expect(fetch).not.toHaveBeenCalled()
+    expect(mockSendContacto).not.toHaveBeenCalled()
+  })
+
+  it('normaliza nombre y email, conserva el mensaje y permite HTML como texto', async () => {
+    vi.mocked(fetch).mockResolvedValue(siteverify({ success: true, hostname: 'lacasadelosjuegos.com', action: 'contacto' }))
+    const response = await POST(request({ ...validBody, nombre: '  Ana  ', email: '  ana@example.com  ', mensaje: '  <b>Hola</b>\n' }))
+    expect(response.status).toBe(200)
+    expect(mockSendContacto).toHaveBeenCalledWith(expect.objectContaining({
+      nombre: 'Ana', email: 'ana@example.com', asunto: 'otro', mensaje: '  <b>Hola</b>\n',
+    }))
   })
 })

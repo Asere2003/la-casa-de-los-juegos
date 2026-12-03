@@ -53,3 +53,11 @@ describe('ContactForm: respuestas HTTP', () => {
     expect(alert.textContent).not.toContain('Has enviado demasiados mensajes')
   })
 })
+
+describe('ContactForm: error de Resend', () => {
+  it('no muestra exito si el endpoint devuelve 502', async () => {
+    const message = await submit(new Response(null, { status: 502 }))
+    expect(message.textContent).toContain('Error gen')
+    expect(screen.queryByText('form_success_title')).toBeNull()
+  })
+})

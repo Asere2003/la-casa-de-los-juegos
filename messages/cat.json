@@ -392,7 +392,8 @@
     "turnstile_expired": "La verificació ha caducat. Completa-la de nou.",
     "turnstile_ready": "Verificació completada.",
     "form_rate_limit": "Has enviat massa missatges. Torna-ho a provar d’aquí a uns minuts.",
-    "form_rate_limit_wait": "Espera aproximada: {minutes} min."
+    "form_rate_limit_wait": "Espera aproximada: {minutes} min.",
+    "form_invalid": "Revisa les dades del formulari i torna-ho a provar."
   },
   "legal": {
     "label": "Legal",

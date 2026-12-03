@@ -395,7 +395,8 @@
     "turnstile_expired": "La verificación ha caducado. Complétala de nuevo.",
     "turnstile_ready": "Verificación completada.",
     "form_rate_limit": "Has enviado demasiados mensajes. Inténtalo de nuevo dentro de unos minutos.",
-    "form_rate_limit_wait": "Espera aproximada: {minutes} min."
+    "form_rate_limit_wait": "Espera aproximada: {minutes} min.",
+    "form_invalid": "Revisa los datos del formulario e inténtalo de nuevo."
   },
   "legal": {
     "label": "Legal",

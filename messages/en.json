@@ -392,7 +392,8 @@
     "turnstile_expired": "Verification expired. Complete it again.",
     "turnstile_ready": "Verification complete.",
     "form_rate_limit": "You have sent too many messages. Try again in a few minutes.",
-    "form_rate_limit_wait": "Approximate wait: {minutes} min."
+    "form_rate_limit_wait": "Approximate wait: {minutes} min.",
+    "form_invalid": "Check the form details and try again."
   },
   "legal": {
     "label": "Legal",

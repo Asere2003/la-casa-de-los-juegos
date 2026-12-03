@@ -4,6 +4,7 @@ import { sendContacto } from '@/lib/email/sendContacto'
 import { verifyContactTurnstile } from '@/lib/contacto/verifyTurnstile'
 import { reserveContactQuota } from '@/lib/contacto/contactRateLimit'
 import { headers } from 'next/headers'
+import { validateContact } from '@/lib/contacto/validateContact'
 
 interface ContactoState {
   success: boolean
@@ -14,20 +15,14 @@ export async function enviarContacto(
   _prevState: ContactoState,
   formData: FormData
 ): Promise<ContactoState> {
-  const nombre  = (formData.get('nombre')  as string)?.trim()
-  const email   = (formData.get('email')   as string)?.trim()
-  const mensaje = (formData.get('mensaje') as string)?.trim()
-
-  if (!nombre || !email || !mensaje) {
-    return { success: false, error: 'Todos los campos son obligatorios.' }
-  }
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { success: false, error: 'El email no es válido.' }
-  }
-
-  if (mensaje.length < 10) {
-    return { success: false, error: 'El mensaje es demasiado corto.' }
+  const contact = validateContact({
+    nombre: formData.get('nombre'),
+    email: formData.get('email'),
+    asunto: formData.get('asunto'),
+    mensaje: formData.get('mensaje'),
+  })
+  if (!contact) {
+    return { success: false, error: 'Revisa los datos del formulario.' }
   }
 
   const verification = await verifyContactTurnstile(formData.get('turnstileToken'))
@@ -43,7 +38,7 @@ export async function enviarContacto(
   }
 
   try {
-    await sendContacto({ nombre, email, mensaje, asunto: 'Mensaje desde el formulario de contacto' })
+    await sendContacto(contact)
     return { success: true, error: null }
   } catch {
     return { success: false, error: 'Error al enviar el mensaje. Inténtalo de nuevo.' }

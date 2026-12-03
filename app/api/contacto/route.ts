@@ -1,19 +1,46 @@
 import { NextResponse } from 'next/server'
-import { sendContacto } from '@/lib/email/sendContacto'
+import { ContactEmailError, sendContacto } from '@/lib/email/sendContacto'
 import { verifyContactTurnstile } from '@/lib/contacto/verifyTurnstile'
 import { reserveContactQuota } from '@/lib/contacto/contactRateLimit'
+import { validateContact } from '@/lib/contacto/validateContact'
+
+const MAX_CONTACT_BODY_BYTES = 16 * 1024
+
+async function readContactBody(req: Request): Promise<unknown> {
+  const declaredLength = Number(req.headers.get('content-length'))
+  if (declaredLength > MAX_CONTACT_BODY_BYTES || !req.body) throw new Error('Invalid body')
+
+  const reader = req.body.getReader()
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  let size = 0
+  let text = ''
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > MAX_CONTACT_BODY_BYTES) {
+      await reader.cancel()
+      throw new Error('Body too large')
+    }
+    text += decoder.decode(value, { stream: true })
+  }
+  text += decoder.decode()
+  return JSON.parse(text)
+}
 
 export async function POST(req: Request) {
   try {
-    const { nombre, email, asunto, mensaje, turnstileToken } = await req.json()
-
-    if (!nombre || !email || !asunto || !mensaje) {
-      return NextResponse.json({ error: 'Todos los campos son obligatorios.' }, { status: 400 })
+    let body: unknown
+    try {
+      body = await readContactBody(req)
+    } catch {
+      return NextResponse.json({ error: 'Solicitud no válida o demasiado grande.' }, { status: 400 })
     }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json({ error: 'El email no es válido.' }, { status: 400 })
+    const contact = validateContact(body)
+    if (!contact) {
+      return NextResponse.json({ error: 'Revisa los datos del formulario.' }, { status: 400 })
     }
+    const turnstileToken = (body as Record<string, unknown>).turnstileToken
 
     const verification = await verifyContactTurnstile(turnstileToken)
     if (verification !== 'valid') {
@@ -32,9 +59,15 @@ export async function POST(req: Request) {
       )
     }
 
-    await sendContacto({ nombre, email, asunto, mensaje })
+    await sendContacto(contact)
     return NextResponse.json({ ok: true })
-  } catch {
+  } catch (error) {
+    if (error instanceof ContactEmailError) {
+      return NextResponse.json(
+        { error: 'No se pudo enviar el mensaje. Inténtalo de nuevo más tarde.' },
+        { status: error.reason === 'configuration' ? 503 : 502 }
+      )
+    }
     return NextResponse.json({ error: 'Error al enviar.' }, { status: 500 })
   }
 }

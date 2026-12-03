@@ -1,7 +1,6 @@
 import { Resend } from 'resend'
 import { formatearFechaES } from '@/lib/email/utils/formatearFecha'
-
-const resend = new Resend(process.env.RESEND_API_KEY)
+import { escapeHtml } from '@/lib/email/escapeHtml'
 
 interface SendContactoProps {
   nombre: string
@@ -10,12 +9,25 @@ interface SendContactoProps {
   asunto: string
 }
 
+export class ContactEmailError extends Error {
+  constructor(readonly reason: 'configuration' | 'delivery') {
+    super('No se pudo enviar el mensaje de contacto.')
+  }
+}
+
 export async function sendContacto({ nombre, email, mensaje, asunto }: SendContactoProps) {
   const fechaEnvio = formatearFechaES()
   const adminEmail = process.env.ADMIN_EMAIL
-  if (!adminEmail) return
+  const fromEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL
+  const apiKey = process.env.RESEND_API_KEY
+  if (!adminEmail || !fromEmail || !apiKey) throw new ContactEmailError('configuration')
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lacasadelosjuegos.com'
+
+  const safeName = escapeHtml(nombre)
+  const safeEmail = escapeHtml(email)
+  const safeSubject = escapeHtml(asunto)
+  const safeMessage = escapeHtml(mensaje)
 
   const html = `
     <!DOCTYPE html>
@@ -47,8 +59,8 @@ export async function sendContacto({ nombre, email, mensaje, asunto }: SendConta
             De
           </p>
           <p style="color: #2a170f; font-size: 15px; margin: 0;">
-            <strong>${nombre}</strong><br/>
-            <a href="mailto:${email}" style="color: #004317;">${email}</a>
+            <strong>${safeName}</strong><br/>
+            <a href="mailto:${safeEmail}" style="color: #004317;">${safeEmail}</a>
           </p>
           <p style="font-family: monospace; font-size: 11px; color: #b0a090; margin: 4px 0 0; letter-spacing: 0.05em;">
             ${fechaEnvio}
@@ -61,7 +73,7 @@ export async function sendContacto({ nombre, email, mensaje, asunto }: SendConta
             Asunto
           </p>
           <p style="color: #2a170f; font-size: 15px; margin: 0;">
-            ${asunto}
+            ${safeSubject}
           </p>
         </div>
 
@@ -71,15 +83,15 @@ export async function sendContacto({ nombre, email, mensaje, asunto }: SendConta
             Mensaje
           </p>
           <p style="color: #2a170f; font-size: 15px; line-height: 1.7; margin: 0; white-space: pre-wrap;">
-            ${mensaje}
+            ${safeMessage}
           </p>
         </div>
 
         <!-- CTA -->
         <div style="text-align: center;">
-          <a href="mailto:${email}"
+          <a href="mailto:${safeEmail}"
              style="background-color: #004317; color: white; font-family: Georgia, serif; font-size: 15px; text-decoration: none; padding: 14px 32px; border-radius: 2px; display: inline-block;">
-            Responder a ${nombre} →
+            Responder a ${safeName} →
           </a>
         </div>
 
@@ -98,13 +110,17 @@ export async function sendContacto({ nombre, email, mensaje, asunto }: SendConta
     </html>
   `
 
-  const { error } = await resend.emails.send({
-    from: `La Casa de los Juegos <${process.env.NEXT_PUBLIC_CONTACT_EMAIL}>`,
-    to: adminEmail,
-    replyTo: email,
-    subject: `✉️ Nuevo mensaje de ${nombre}`,
-    html,
-  })
+  try {
+    const { data, error } = await new Resend(apiKey).emails.send({
+      from: `La Casa de los Juegos <${fromEmail}>`,
+      to: adminEmail,
+      replyTo: email,
+      subject: `✉️ Nuevo mensaje de ${nombre}`,
+      html,
+    })
 
-  if (error) console.error('Error enviando email de contacto:', error)
+    if (error || !data?.id) throw new ContactEmailError('delivery')
+  } catch {
+    throw new ContactEmailError('delivery')
+  }
 }
