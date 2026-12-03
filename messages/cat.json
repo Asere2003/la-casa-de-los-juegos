@@ -386,7 +386,13 @@
     "form_sending": "Enviant...",
     "form_success_title": "Missatge enviat",
     "form_success_desc": "Et respondrem en menys de 48 hores laborables.",
-    "form_error": "Error en enviar. Escriu-nos directament a {email}"
+    "form_error": "Error en enviar. Escriu-nos directament a {email}",
+    "turnstile_loading": "Verificant que no ets un robot…",
+    "turnstile_error": "No s’ha pogut carregar la verificació. Torna a carregar la pàgina.",
+    "turnstile_expired": "La verificació ha caducat. Completa-la de nou.",
+    "turnstile_ready": "Verificació completada.",
+    "form_rate_limit": "Has enviat massa missatges. Torna-ho a provar d’aquí a uns minuts.",
+    "form_rate_limit_wait": "Espera aproximada: {minutes} min."
   },
   "legal": {
     "label": "Legal",

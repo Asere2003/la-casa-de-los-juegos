@@ -2,25 +2,47 @@
 'use client'
 
 import { useState } from 'react'
+import { TurnstileWidget } from './TurnstileWidget'
 import { useTranslations } from 'next-intl'
+
+function retryAfterMinutes(value: string | null): number | null {
+  if (!value) return null
+  const seconds = /^\d+$/.test(value.trim())
+    ? Number(value.trim())
+    : (Date.parse(value) - Date.now()) / 1000
+  if (!Number.isFinite(seconds) || seconds <= 0) return null
+  return Math.max(1, Math.ceil(seconds / 60))
+}
 
 export function ContactForm() {
   const t = useTranslations('contacto')
-  const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'error' | 'rate-limited'>('idle')
   const [form, setForm] = useState({ nombre: '', email: '', asunto: '', mensaje: '' })
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const [resetSignal, setResetSignal] = useState(0)
+  const [waitMinutes, setWaitMinutes] = useState<number | null>(null)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!turnstileToken || status === 'sending') return
     setStatus('sending')
     try {
       const res = await fetch('/api/contacto', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, turnstileToken }),
       })
-      setStatus(res.ok ? 'ok' : 'error')
+      if (res.status === 429) {
+        setWaitMinutes(retryAfterMinutes(res.headers.get('Retry-After')))
+        setStatus('rate-limited')
+      } else {
+        setStatus(res.ok ? 'ok' : 'error')
+      }
     } catch {
       setStatus('error')
+    } finally {
+      setTurnstileToken(null)
+      setResetSignal(value => value + 1)
     }
   }
 
@@ -82,6 +104,24 @@ export function ContactForm() {
         />
       </div>
 
+      <TurnstileWidget
+        onToken={setTurnstileToken}
+        resetSignal={resetSignal}
+        labels={{
+          loading: t('turnstile_loading'),
+          error: t('turnstile_error'),
+          expired: t('turnstile_expired'),
+          ready: t('turnstile_ready'),
+        }}
+      />
+
+      {status === 'rate-limited' && (
+        <p className="text-red-600 text-sm" role="alert">
+          {t('form_rate_limit')}
+          {waitMinutes !== null && <> {t('form_rate_limit_wait', { minutes: waitMinutes })}</>}
+        </p>
+      )}
+
       {status === 'error' && (
         <p className="text-red-600 text-sm">
           {t('form_error', { email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '' })}
@@ -90,7 +130,7 @@ export function ContactForm() {
 
       <button
         type="submit"
-        disabled={status === 'sending'}
+        disabled={status === 'sending' || !turnstileToken}
         className="btn-primary w-full align-middle justify-center"
       >
         {status === 'sending' ? t('form_sending') : t('form_submit')}

@@ -389,7 +389,13 @@
     "form_sending": "Enviando...",
     "form_success_title": "Mensaje enviado",
     "form_success_desc": "Te responderemos en menos de 48 horas hábiles.",
-    "form_error": "Error al enviar. Escríbenos directamente a {email}"
+    "form_error": "Error al enviar. Escríbenos directamente a {email}",
+    "turnstile_loading": "Verificando que no eres un robot…",
+    "turnstile_error": "No se pudo cargar la verificación. Recarga la página.",
+    "turnstile_expired": "La verificación ha caducado. Complétala de nuevo.",
+    "turnstile_ready": "Verificación completada.",
+    "form_rate_limit": "Has enviado demasiados mensajes. Inténtalo de nuevo dentro de unos minutos.",
+    "form_rate_limit_wait": "Espera aproximada: {minutes} min."
   },
   "legal": {
     "label": "Legal",

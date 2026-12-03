@@ -1,6 +1,9 @@
 'use server'
 
 import { sendContacto } from '@/lib/email/sendContacto'
+import { verifyContactTurnstile } from '@/lib/contacto/verifyTurnstile'
+import { reserveContactQuota } from '@/lib/contacto/contactRateLimit'
+import { headers } from 'next/headers'
 
 interface ContactoState {
   success: boolean
@@ -25,6 +28,18 @@ export async function enviarContacto(
 
   if (mensaje.length < 10) {
     return { success: false, error: 'El mensaje es demasiado corto.' }
+  }
+
+  const verification = await verifyContactTurnstile(formData.get('turnstileToken'))
+  if (verification !== 'valid') {
+    return { success: false, error: 'No se pudo verificar la solicitud.' }
+  }
+
+  const quota = await reserveContactQuota(await headers())
+  if (quota.kind !== 'allowed') {
+    return { success: false, error: quota.kind === 'limited'
+      ? 'Demasiados mensajes. Inténtalo más tarde.'
+      : 'Servicio temporalmente no disponible.' }
   }
 
   try {

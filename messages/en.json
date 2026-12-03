@@ -386,7 +386,13 @@
     "form_sending": "Sending...",
     "form_success_title": "Message sent",
     "form_success_desc": "We will get back to you within 48 business hours.",
-    "form_error": "Error sending. Write to us directly at {email}"
+    "form_error": "Error sending. Write to us directly at {email}",
+    "turnstile_loading": "Checking that you are not a robot…",
+    "turnstile_error": "Verification could not load. Reload the page.",
+    "turnstile_expired": "Verification expired. Complete it again.",
+    "turnstile_ready": "Verification complete.",
+    "form_rate_limit": "You have sent too many messages. Try again in a few minutes.",
+    "form_rate_limit_wait": "Approximate wait: {minutes} min."
   },
   "legal": {
     "label": "Legal",
