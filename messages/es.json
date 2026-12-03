@@ -364,6 +364,12 @@
     "saving": "Guardando…",
     "change_password_button": "Cambiar contraseña →"
   },
+  "newsletter_form": {
+    "email_required": "Introduce tu email.",
+    "email_invalid": "El email no es válido.",
+    "verification_failed": "Completa la verificación para continuar.",
+    "send_failed": "No se pudo enviar la solicitud. Inténtalo de nuevo."
+  },
   "contacto": {
     "label": "¿Hablamos?",
     "title": "Contacto",

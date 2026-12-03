@@ -18,10 +18,12 @@ declare global {
 type Props = {
   onToken: (token: string | null) => void
   resetSignal: number
+  action?: 'contacto' | 'newsletter'
+  statusClassName?: string
   labels: { loading: string; error: string; expired: string; ready: string }
 }
 
-export function TurnstileWidget({ onToken, resetSignal, labels }: Props) {
+export function TurnstileWidget({ onToken, resetSignal, labels, action = 'contacto', statusClassName = 'text-[#2c1810]/70' }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
   const onTokenRef = useRef(onToken)
@@ -35,7 +37,7 @@ export function TurnstileWidget({ onToken, resetSignal, labels }: Props) {
     if (!scriptReady || !siteKey || !containerRef.current || !window.turnstile) return
     const id = window.turnstile.render(containerRef.current, {
       sitekey: siteKey,
-      action: 'contacto',
+      action,
       callback: (token: string) => {
         onTokenRef.current(token)
         setMessage(labels.ready)
@@ -60,7 +62,7 @@ export function TurnstileWidget({ onToken, resetSignal, labels }: Props) {
       window.turnstile?.remove(id)
       widgetIdRef.current = null
     }
-  }, [scriptReady, siteKey, labels.ready, labels.error, labels.expired])
+  }, [scriptReady, siteKey, action, labels.ready, labels.error, labels.expired])
 
   useEffect(() => {
     if (!resetSignal || !widgetIdRef.current) return
@@ -74,14 +76,14 @@ export function TurnstileWidget({ onToken, resetSignal, labels }: Props) {
   return (
     <div className="min-w-0 max-w-full" aria-label="Cloudflare Turnstile">
       <Script
-        id="contacto-turnstile"
+        id="turnstile-widget-script"
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         strategy="afterInteractive"
         onReady={() => setScriptReady(true)}
         onError={() => { onTokenRef.current(null); setMessage(labels.error) }}
       />
       <div ref={containerRef} className="max-w-full overflow-x-auto" />
-      <p className="mt-2 text-sm text-[#2c1810]/70" role="status" aria-live="polite">{message}</p>
+      <p className={`mt-2 text-sm ${statusClassName}`} role="status" aria-live="polite">{message}</p>
     </div>
   )
 }

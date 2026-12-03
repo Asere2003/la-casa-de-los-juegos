@@ -361,6 +361,12 @@
     "saving": "Desant…",
     "change_password_button": "Canviar contrasenya →"
   },
+  "newsletter_form": {
+    "email_required": "Introdueix el teu email.",
+    "email_invalid": "L’email no és vàlid.",
+    "verification_failed": "Completa la verificació per continuar.",
+    "send_failed": "No s’ha pogut enviar la sol·licitud. Torna-ho a provar."
+  },
   "contacto": {
     "label": "Parlem?",
     "title": "Contacte",

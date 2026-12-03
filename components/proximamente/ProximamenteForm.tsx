@@ -1,14 +1,27 @@
 'use client'
 
-import { useActionState } from 'react'
-import { suscribirNewsletter } from '@/app/actions/newsletter'
+import { useActionState, useEffect, useState } from 'react'
+import { TurnstileWidget } from '@/components/contacto/TurnstileWidget'
+import { suscribirNewsletter, type NewsletterState } from '@/app/actions/newsletter'
 import { useTranslations } from 'next-intl'
 
-const initialState = { success: false, error: null }
+const initialState: NewsletterState = { success: false, error: null }
 
 export default function ProximamenteForm() {
   const t = useTranslations('proximamente')
+  const tNewsletter = useTranslations('newsletter_form')
+  const tTurnstile = useTranslations('contacto')
   const [state, formAction, isPending] = useActionState(suscribirNewsletter, initialState)
+  const [token, setToken] = useState<string | null>(null)
+  const [resetSignal, setResetSignal] = useState(0)
+
+  useEffect(() => {
+    if (!state.error) return
+    queueMicrotask(() => {
+      setToken(null)
+      setResetSignal(value => value + 1)
+    })
+  }, [state])
 
   if (state.success) {
     return (
@@ -55,7 +68,7 @@ export default function ProximamenteForm() {
         </div>
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || !token}
           className="bg-[#c9a84c] hover:bg-[#b8973b] text-[#2c1810] font-mono text-[11px] uppercase tracking-widest px-6 py-3 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
           style={{ borderRadius: '0 2px 2px 0' }}
         >
@@ -63,9 +76,23 @@ export default function ProximamenteForm() {
         </button>
       </div>
 
+      <input type="hidden" name="turnstileToken" value={token ?? ''} />
+      <TurnstileWidget
+        action="newsletter"
+        onToken={setToken}
+        resetSignal={resetSignal}
+        statusClassName="text-[#fff1ec]/70"
+        labels={{
+          loading: tTurnstile('turnstile_loading'),
+          error: tTurnstile('turnstile_error'),
+          expired: tTurnstile('turnstile_expired'),
+          ready: tTurnstile('turnstile_ready'),
+        }}
+      />
+
       {state.error && (
         <p className="text-red-400 text-[11px] font-mono mt-3 text-left" role="alert">
-          {state.error}
+          {tNewsletter(state.error)}
         </p>
       )}
     </form>

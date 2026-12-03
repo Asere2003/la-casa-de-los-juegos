@@ -361,6 +361,12 @@
     "saving": "Saving…",
     "change_password_button": "Change password →"
   },
+  "newsletter_form": {
+    "email_required": "Enter your email.",
+    "email_invalid": "The email is not valid.",
+    "verification_failed": "Complete the verification to continue.",
+    "send_failed": "The request could not be sent. Please try again."
+  },
   "contacto": {
     "label": "Let's talk?",
     "title": "Contact",

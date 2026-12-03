@@ -8,7 +8,7 @@ type SiteverifyResponse = {
 
 export type TurnstileResult = 'valid' | 'invalid' | 'unavailable' | 'unconfigured'
 
-export async function verifyContactTurnstile(token: unknown): Promise<TurnstileResult> {
+export async function verifyTurnstile(token: unknown, action: 'contacto' | 'newsletter'): Promise<TurnstileResult> {
   const secret = process.env.TURNSTILE_SECRET_KEY
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
@@ -42,9 +42,13 @@ export async function verifyContactTurnstile(token: unknown): Promise<TurnstileR
     const result: SiteverifyResponse = await response.json()
     if (result.success !== true) return 'invalid'
     if (typeof result.hostname !== 'string' || !allowedHostnames.has(result.hostname.toLowerCase())) return 'invalid'
-    if (result.action !== 'contacto') return 'invalid'
+    if (result.action !== action) return 'invalid'
     return 'valid'
   } catch {
     return 'unavailable'
   }
+}
+
+export function verifyContactTurnstile(token: unknown): Promise<TurnstileResult> {
+  return verifyTurnstile(token, 'contacto')
 }

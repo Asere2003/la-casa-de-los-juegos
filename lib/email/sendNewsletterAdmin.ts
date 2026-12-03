@@ -1,5 +1,6 @@
 import { Resend } from 'resend'
 import { formatearFechaES } from '@/lib/email/utils/formatearFecha'
+import { escapeHtml } from '@/lib/email/escapeHtml'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -9,6 +10,8 @@ export async function sendNewsletterAdmin(emailSuscriptor: string) {
   if (!adminEmail) return
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lacasadelosjuegos.com'
+
+  const safeEmail = escapeHtml(emailSuscriptor)
 
   const html = `
     <!DOCTYPE html>
@@ -40,7 +43,7 @@ export async function sendNewsletterAdmin(emailSuscriptor: string) {
             Email suscrito
           </p>
           <p style="font-family: monospace; font-size: 18px; font-weight: bold; color: #004317; margin: 0;">
-            ${emailSuscriptor}
+            ${safeEmail}
           </p>
           <p style="font-family: monospace; font-size: 11px; color: #b0a090; margin: 4px 0 0; letter-spacing: 0.05em;">
             ${fechaEnvio}
