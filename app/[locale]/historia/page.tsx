@@ -7,21 +7,35 @@ import { useTranslations } from 'next-intl'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lacasadelosjuegos.com'
 
-export const metadata: Metadata = {
-  title: 'Nuestra Historia — La Casa de los Juegos',
-  description: 'Desde 1892 en Granada, custodios de juegos de mesa, puzzles y curiosidades lúdicas de todo el mundo. Conoce la historia de la familia Valdivia.',
-  openGraph: {
+export async function generateMetadata(
+  { params }: { params: Promise<{ locale: string }> }
+): Promise<Metadata> {
+  const { locale } = await params
+  const description = 'Desde 1892 en Granada, custodios de juegos de mesa, puzzles y curiosidades lúdicas de todo el mundo. Conoce la historia de la familia Valdivia.'
+  return {
     title: 'Nuestra Historia — La Casa de los Juegos',
-    description: 'Desde 1892 en Granada, custodios de juegos de mesa, puzzles y curiosidades lúdicas de todo el mundo. Conoce la historia de la familia Valdivia.',
-    url: `${siteUrl}/es/historia`,
-    images: [{ url: `${siteUrl}/og-image.jpg`, width: 1200, height: 630, alt: 'Historia de La Casa de los Juegos desde 1892' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Nuestra Historia — La Casa de los Juegos',
-    description: 'Desde 1892 en Granada, custodios de juegos de mesa, puzzles y curiosidades lúdicas de todo el mundo.',
-    images: [`${siteUrl}/og-image.jpg`],
-  },
+    description,
+    alternates: {
+      canonical: `${siteUrl}/${locale}/historia`,
+      languages: {
+        es: `${siteUrl}/es/historia`,
+        en: `${siteUrl}/en/historia`,
+        ca: `${siteUrl}/cat/historia`,
+      },
+    },
+    openGraph: {
+      title: 'Nuestra Historia — La Casa de los Juegos',
+      description,
+      url: `${siteUrl}/${locale}/historia`,
+      images: [{ url: `${siteUrl}/og-image.jpg`, width: 1200, height: 630, alt: 'Historia de La Casa de los Juegos desde 1892' }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: 'Nuestra Historia — La Casa de los Juegos',
+      description: 'Desde 1892 en Granada, custodios de juegos de mesa, puzzles y curiosidades lúdicas de todo el mundo.',
+      images: [`${siteUrl}/og-image.jpg`],
+    },
+  }
 }
 
 export default function HistoriaPage() {

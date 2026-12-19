@@ -6,6 +6,9 @@ import { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Política de Devoluciones | La Casa de los Juegos',
   description: 'Cómo gestionar devoluciones y reembolsos en La Casa de los Juegos.',
+  alternates: {
+    canonical: `${process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lacasadelosjuegos.com'}/es/devoluciones`,
+  },
 }
 
 export default function DevolucionesPage() { 

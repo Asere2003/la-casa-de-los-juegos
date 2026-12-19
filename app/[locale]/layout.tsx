@@ -42,12 +42,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
   const ogLocale: Record<string, string> = { es: 'es_ES', en: 'en_US', cat: 'ca_ES' }
 
-  const localeUrls: Record<string, string> = {
-    es: `${BASE_URL}/es`,
-    en: `${BASE_URL}/en`,
-    ca: `${BASE_URL}/cat`,
-  }
-
   return {
     metadataBase: new URL(BASE_URL),
     title: {
@@ -59,10 +53,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     robots: {
       index: true,
       follow: true,
-    },
-    alternates: {
-      canonical: `${BASE_URL}/${locale}`,
-      languages: localeUrls,
     },
     openGraph: {
       siteName: 'La Casa de los Juegos',

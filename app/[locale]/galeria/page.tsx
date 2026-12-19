@@ -7,14 +7,27 @@ import type { Metadata } from 'next'
 
 export const dynamic = 'force-dynamic'
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: { params: Promise<{ locale: string }> }
+): Promise<Metadata> {
+  const { locale } = await params
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lacasadelosjuegos.com'
   return {
     title: 'Galería | La Casa de los Juegos',
     description: 'Descubre nuestra tienda de juegos de mesa en Granada. Fotos de la tienda, productos y eventos.',
+    alternates: {
+      canonical: `${siteUrl}/${locale}/galeria`,
+      languages: {
+        es: `${siteUrl}/es/galeria`,
+        en: `${siteUrl}/en/galeria`,
+        ca: `${siteUrl}/cat/galeria`,
+      },
+    },
     openGraph: {
       title: 'Galería — La Casa de los Juegos',
       description: 'Imágenes de nuestra tienda física en Granada y nuestros productos.',
       type: 'website',
+      url: `${siteUrl}/${locale}/galeria`,
     },
   }
 }

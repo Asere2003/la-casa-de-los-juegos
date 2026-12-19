@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server'
 export const metadata: Metadata = {
   title: 'Próximamente — La Casa de los Juegos',
   description: 'Sé el primero en enterarte de todo lo que está por venir en La Casa de los Juegos.',
+  robots: { index: false, follow: true },
 }
 
 export default async function ProximamentePage() {

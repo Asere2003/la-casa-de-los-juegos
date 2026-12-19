@@ -6,21 +6,35 @@ import { getTranslations } from 'next-intl/server'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lacasadelosjuegos.com'
 
-export const metadata: Metadata = {
-  title: 'Contacto | La Casa de los Juegos',
-  description: 'Ponte en contacto con La Casa de los Juegos. Respondemos en menos de 48 horas hábiles.',
-  openGraph: {
+export async function generateMetadata(
+  { params }: { params: Promise<{ locale: string }> }
+): Promise<Metadata> {
+  const { locale } = await params
+  const description = 'Ponte en contacto con La Casa de los Juegos. Respondemos en menos de 48 horas hábiles.'
+  return {
     title: 'Contacto | La Casa de los Juegos',
-    description: 'Ponte en contacto con La Casa de los Juegos. Respondemos en menos de 48 horas hábiles.',
-    url: `${siteUrl}/es/contacto`,
-    images: [{ url: `${siteUrl}/og-image.jpg`, width: 1200, height: 630, alt: 'Contacto La Casa de los Juegos' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Contacto | La Casa de los Juegos',
-    description: 'Ponte en contacto con La Casa de los Juegos. Respondemos en menos de 48 horas hábiles.',
-    images: [`${siteUrl}/og-image.jpg`],
-  },
+    description,
+    alternates: {
+      canonical: `${siteUrl}/${locale}/contacto`,
+      languages: {
+        es: `${siteUrl}/es/contacto`,
+        en: `${siteUrl}/en/contacto`,
+        ca: `${siteUrl}/cat/contacto`,
+      },
+    },
+    openGraph: {
+      title: 'Contacto | La Casa de los Juegos',
+      description,
+      url: `${siteUrl}/${locale}/contacto`,
+      images: [{ url: `${siteUrl}/og-image.jpg`, width: 1200, height: 630, alt: 'Contacto La Casa de los Juegos' }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: 'Contacto | La Casa de los Juegos',
+      description,
+      images: [`${siteUrl}/og-image.jpg`],
+    },
+  }
 }
 
 export default async function ContactoPage() {

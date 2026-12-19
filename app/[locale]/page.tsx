@@ -8,14 +8,26 @@ import HeroSection from '@/components/home/HeroSection'
 import NewArrivalsSection from '@/components/home/NewArrivalsSection'
 import { createClient } from '@/lib/supabase/server'
 import { getTranslations } from 'next-intl/server'
+import type { Metadata } from 'next'
 
-export async function generateMetadata() {
+export async function generateMetadata(
+  { params }: { params: Promise<{ locale: string }> }
+): Promise<Metadata> {
+  const { locale } = await params
   const t = await getTranslations('home')
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lacasadelosjuegos.com'
   const description = t('hero_subtitle')
   return {
     title: 'La Casa de los Juegos — Granada',
     description,
+    alternates: {
+      canonical: `${siteUrl}/${locale}`,
+      languages: {
+        es: `${siteUrl}/es`,
+        en: `${siteUrl}/en`,
+        ca: `${siteUrl}/cat`,
+      },
+    },
     openGraph: {
       title: 'La Casa de los Juegos — Granada',
       description,

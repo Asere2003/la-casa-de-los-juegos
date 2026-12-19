@@ -34,7 +34,7 @@ function staticEntry(
 ): MetadataRoute.Sitemap {
   return routing.locales.map((locale) => ({
     url: `${BASE_URL}/${locale}${path}`,
-    lastModified: opts.lastModified ?? new Date(),
+    ...(opts.lastModified ? { lastModified: opts.lastModified } : {}),
     changeFrequency: opts.changeFrequency,
     priority: opts.priority,
     alternates: buildAlternates(path),
@@ -64,31 +64,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'yearly',
       priority: 0.5,
     }),
-    // Devoluciones
-    ...staticEntry('/devoluciones', {
+    // Galería
+    ...staticEntry('/galeria', {
+      changeFrequency: 'monthly',
+      priority: 0.5,
+    }),
+    // Las versiones inglesa y catalana de devoluciones redirigen a esta URL.
+    {
+      url: `${BASE_URL}/es/devoluciones`,
       changeFrequency: 'yearly',
       priority: 0.3,
-    }),
-    // Legal
-    ...staticEntry('/legal', {
-      changeFrequency: 'yearly',
-      priority: 0.2,
-    }),
-    // Privacidad
-    ...staticEntry('/privacidad', {
-      changeFrequency: 'yearly',
-      priority: 0.2,
-    }),
-    // Términos
-    ...staticEntry('/terminos', {
-      changeFrequency: 'yearly',
-      priority: 0.2,
-    }),
-    // Cookies
-    ...staticEntry('/cookies', {
-      changeFrequency: 'yearly',
-      priority: 0.2,
-    }),
+    },
   ]
 
   // ── Productos dinámicos ────────────────────────────────────
