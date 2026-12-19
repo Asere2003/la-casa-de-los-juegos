@@ -11,6 +11,21 @@ import { getCategories } from '@/lib/supabase/queries'
 import { useCartStore } from '@/store/cartStore'
 
 const localeLabels: Record<string, string> = { es: 'ES', en: 'EN', cat: 'CAT' }
+const productLanguageSwitchKey = 'product-language-switch'
+
+type ProductLanguageSwitch = {
+  locale: 'es' | 'en' | 'cat'
+  productPath: string
+  createdAt: number
+}
+
+function saveProductLanguageSwitch(locale: ProductLanguageSwitch['locale'], productPath: string) {
+  sessionStorage.setItem(productLanguageSwitchKey, JSON.stringify({
+    locale,
+    productPath,
+    createdAt: Date.now(),
+  } satisfies ProductLanguageSwitch))
+}
 
 // ── Iconos ────────────────────────────────────────────────────
 function IconCart({ className }: { className?: string }) {
@@ -144,6 +159,29 @@ export default function Header() {
   useEffect(() => { getCategories().then(setCategories) }, [])
 
   useEffect(() => {
+    const stored = sessionStorage.getItem(productLanguageSwitchKey)
+    if (!stored) return
+
+    let pending: ProductLanguageSwitch
+    try {
+      pending = JSON.parse(stored) as ProductLanguageSwitch
+    } catch {
+      sessionStorage.removeItem(productLanguageSwitchKey)
+      return
+    }
+
+    if (Date.now() - pending.createdAt > 30_000) {
+      sessionStorage.removeItem(productLanguageSwitchKey)
+      return
+    }
+
+    if (pathname === '/catalogo' && locale === pending.locale) {
+      sessionStorage.removeItem(productLanguageSwitchKey)
+      router.push(pending.productPath, { locale: pending.locale })
+    }
+  }, [pathname, locale, router])
+
+  useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10)
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -231,6 +269,20 @@ export default function Header() {
       setSearchQuery('')
       router.push(`/catalogo?search=${encodeURIComponent(searchQuery.trim())}`)
     }
+  }
+
+  function changeLanguage(nextLocale: 'es' | 'en' | 'cat') {
+    if (locale !== nextLocale) {
+      const currentPath = `${pathname}${window.location.search}${window.location.hash}`
+      if (/^\/producto\/[^/]+$/.test(pathname)) {
+        saveProductLanguageSwitch(nextLocale, currentPath)
+        router.replace('/catalogo', { locale: nextLocale })
+      } else {
+        router.replace(currentPath, { locale: nextLocale })
+      }
+    }
+    setLangOpen(false)
+    setDrawerOpen(false)
   }
 
   // ── Render ────────────────────────────────────────────────
@@ -455,7 +507,7 @@ export default function Header() {
               ] as const).map(({ locale: l, code, label }) => (
                 <button
                   key={l}
-                  onClick={() => { router.replace(pathname, { locale: l }); setLangOpen(false) }}
+                  onClick={() => changeLanguage(l)}
                   className={`
                     flex items-center gap-2 w-full text-left px-4 py-2 font-mono text-[11px] tracking-wider transition-colors
                     ${locale === l
@@ -659,7 +711,7 @@ export default function Header() {
               ] as const).map(({ locale: l, code, label }) => (
                 <button
                   key={l}
-                  onClick={() => { router.replace(pathname, { locale: l }); setDrawerOpen(false) }}
+                  onClick={() => changeLanguage(l)}
                   className={`
                     flex items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] tracking-wider transition-colors rounded-sm
                     ${locale === l
