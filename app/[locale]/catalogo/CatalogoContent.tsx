@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import ActiveFilters from '@/components/catalogo/ActiveFilters'
 import type { CatalogFilters } from '@/types/catalog'
@@ -9,7 +9,6 @@ import FilterSidebar from '@/components/catalogo/FilterSidebar'
 import type { Product } from '@/types'
 import ProductGrid from '@/components/catalogo/ProductGrid'
 import SortSelect from '@/components/catalogo/SortSelect'
-import { getProducts } from '@/lib/supabase/queries'
 import { useRouter } from '@/i18n/navigation'
 
 interface SearchParams {
@@ -24,6 +23,7 @@ interface SearchParams {
 
 interface Props {
   initialSearchParams: SearchParams
+  initialProducts: Product[]
   userId?: string | null     
   favoriteIds?: string[]       
 }
@@ -33,7 +33,7 @@ const DEFAULT_FILTERS: CatalogFilters = {
   difficulty: '', players: '', search: '', sort: 'newest',
 }
 
-export default function CatalogoContent({ initialSearchParams, userId = null, favoriteIds = [] }: Props) {
+export default function CatalogoContent({ initialSearchParams, initialProducts, userId = null, favoriteIds = [] }: Props) {
   const router = useRouter()
 
   const [filters, setFilters] = useState<CatalogFilters>({
@@ -46,28 +46,7 @@ export default function CatalogoContent({ initialSearchParams, userId = null, fa
     sort:       initialSearchParams.sort       || 'newest',
   })
 
-  const [products, setProducts]   = useState<Product[]>([])
-  const [loading, setLoading]     = useState(true)
   const [sidebarOpen, setSidebarOpen] = useState(false)
-
-  // ── Carga productos desde Supabase ──
-  useEffect(() => {
-    async function fetchProducts() {
-      setLoading(true)
-      const data = await getProducts({
-        category:   filters.category   || undefined,
-        difficulty: filters.difficulty || undefined,
-        minPrice:   filters.minPrice   || undefined,
-        maxPrice:   filters.maxPrice < 500 ? filters.maxPrice : undefined,
-        players:    filters.players ? Number.parseInt(filters.players) : undefined,
-        search:     filters.search     || undefined,
-        sort:       filters.sort,
-      })
-      setProducts(data)
-      setLoading(false)
-    }
-    fetchProducts()
-  }, [filters])
 
   const updateFilters = useCallback((newFilters: Partial<CatalogFilters>) => {
     const updated = { ...filters, ...newFilters }
@@ -94,7 +73,7 @@ export default function CatalogoContent({ initialSearchParams, userId = null, fa
   return (
     <div className="min-h-screen bg-[#fff8f6]">
       <CatalogHeader
-        total={products.length}
+        total={initialProducts.length}
         search={filters.search}
         onSearch={val => updateFilters({ search: val })}
         filterCount={activeFilterCount}
@@ -114,12 +93,12 @@ export default function CatalogoContent({ initialSearchParams, userId = null, fa
             <SortSelect value={filters.sort} onChange={val => updateFilters({ sort: val })} />
           </div>
   <ProductGrid
-  products={products}
-  loading={loading}
+  products={initialProducts}
+  loading={false}
   userId={userId}              // ← nuevo
   favoriteIds={favoriteIds}    // ← nuevo
 />
-          {!loading && products.length > 0 && (
+          {initialProducts.length > 0 && (
             <div className="mt-14 flex justify-center">
               <button
                 className="flex items-center gap-3 border border-[#c0c9bc]/60 text-[#2a170f] font-headline italic px-10 py-4 hover:border-[#004317] hover:text-[#004317] hover:bg-[#fff1ec] transition-all focus-visible:ring-2 focus-visible:ring-[#c9a84c]"

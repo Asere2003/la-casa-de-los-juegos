@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
+import { getProductsWithClient } from '@/lib/supabase/productQuery'
 
 interface Props {
   params: Promise<{ locale: string }>
@@ -59,6 +60,15 @@ export default async function CatalogoPage({ params: routeParams, searchParams }
   const t = await getTranslations('common')
 
   const supabase = await createClient()
+  const initialProducts = await getProductsWithClient(supabase, {
+    category: params.category || undefined,
+    difficulty: params.difficulty || undefined,
+    minPrice: Number(params.minPrice) || undefined,
+    maxPrice: (Number(params.maxPrice) || 500) < 500 ? Number(params.maxPrice) : undefined,
+    players: params.players ? Number.parseInt(params.players) : undefined,
+    search: params.search || undefined,
+    sort: params.sort || 'newest',
+  })
   const { data: { user } } = await supabase.auth.getUser()
 
   let favoriteIds: string[] = []
@@ -101,7 +111,9 @@ export default async function CatalogoPage({ params: routeParams, searchParams }
         </div>
       }>
         <CatalogoContent
+          key={JSON.stringify(params)}
           initialSearchParams={params}
+          initialProducts={initialProducts}
           userId={user?.id ?? null}
           favoriteIds={favoriteIds}
         />

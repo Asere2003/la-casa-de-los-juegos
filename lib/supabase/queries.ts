@@ -2,6 +2,7 @@ import type { Category, Product } from '@/types'
 import type { Favorite, Review } from '@/types/cuentas'
 
 import { createClient } from '@/lib/supabase/client'
+import { getProductsWithClient } from '@/lib/supabase/productQuery'
 
 // ── CATEGORÍAS ──────────────────────────────────────────────
 export async function getCategories(): Promise<Category[]> {
@@ -13,48 +14,6 @@ export async function getCategories(): Promise<Category[]> {
 
     if (error) { console.error('getCategories:', error); return [] }
     return data ?? []
-}
-
-// Auxiliar para aplicar filtros y ordenación a queries de productos
-async function applyProductFilters(query: any, filters?: {
-    category?: string
-    difficulty?: string
-    minPrice?: number
-    maxPrice?: number
-    players?: number
-    search?: string
-    sort?: string
-    featured?: boolean
-    limit?: number
-}) {
-    if (filters?.category) {
-        const supabase2 = createClient()
-        const { data: cat } = await supabase2
-            .from('categories')
-            .select('id')
-            .eq('slug', filters.category)
-            .single()
-        if (cat) query = query.eq('category_id', cat.id)
-    }
-    if (filters?.difficulty) query = query.eq('difficulty', filters.difficulty)
-    if (filters?.minPrice) query = query.gte('price', filters.minPrice)
-    if (filters?.maxPrice) query = query.lte('price', filters.maxPrice)
-    if (filters?.featured) query = query.eq('featured', true)
-    if (filters?.search) query = query.ilike('name', `%${filters.search}%`)
-    if (filters?.players) {
-        query = query
-            .lte('min_players', filters.players)
-            .gte('max_players', filters.players)
-    }
-    if (filters?.limit) query = query.limit(filters.limit)
-
-    switch (filters?.sort) {
-        case 'price_asc': query = query.order('price', { ascending: true }); break
-        case 'price_desc': query = query.order('price', { ascending: false }); break
-        case 'popular': query = query.order('featured', { ascending: false }); break
-        default: query = query.order('created_at', { ascending: false })
-    }
-    return query
 }
 
 // ── PRODUCTOS ───────────────────────────────────────────────
@@ -69,15 +28,7 @@ export async function getProducts(filters?: {
     featured?: boolean
     limit?: number
 }): Promise<Product[]> {
-    const supabase = createClient()
-    let query = supabase
-        .from('products_with_stats')   // ← cambiado
-        .select('*, category:categories(*)')
-        .eq('active', true)
-    query = await applyProductFilters(query, filters)
-    const { data, error } = await query
-    if (error) { console.error('getProducts:', error); return [] }
-    return data ?? []
+    return getProductsWithClient(createClient(), filters)
 }
 
 // ── PRODUCTOS NUEVAS CURIOSIDADES ───────────────────────────────
@@ -92,16 +43,7 @@ export async function getProductsNewCuriosities(filters?: {
     featured?: boolean
     limit?: number
 }): Promise<Product[]> {
-    const supabase = createClient()
-    let query = supabase
-        .from('products_with_stats')   // ← cambiado
-        .select('*, category:categories(*)')
-        .eq('active', true)
-        .gt('stock', 0)
-    query = await applyProductFilters(query, filters)
-    const { data, error } = await query
-    if (error) { console.error('getProducts:', error); return [] }
-    return data ?? []
+    return getProductsWithClient(createClient(), { ...filters, inStock: true })
 }
 
 // ── PRODUCTO POR SLUG ───────────────────────────────────────
