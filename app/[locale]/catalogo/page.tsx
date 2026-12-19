@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
 import { getProductsWithClient } from '@/lib/supabase/productQuery'
+import { categoryLandingPages } from '@/lib/categoryPages'
 
 interface Props {
   params: Promise<{ locale: string }>
@@ -69,6 +70,13 @@ export default async function CatalogoPage({ params: routeParams, searchParams }
     search: params.search || undefined,
     sort: params.sort || 'newest',
   })
+  const { data: landingCategories } = await supabase
+    .from('categories_with_count')
+    .select('slug, product_count')
+    .in('slug', categoryLandingPages.map((category) => category.slug))
+  const categoryPageSlugs = (landingCategories ?? [])
+    .filter((category) => category.product_count > 0)
+    .map((category) => category.slug)
   const { data: { user } } = await supabase.auth.getUser()
 
   let favoriteIds: string[] = []
@@ -114,6 +122,7 @@ export default async function CatalogoPage({ params: routeParams, searchParams }
           key={JSON.stringify(params)}
           initialSearchParams={params}
           initialProducts={initialProducts}
+          categoryPageSlugs={categoryPageSlugs}
           userId={user?.id ?? null}
           favoriteIds={favoriteIds}
         />

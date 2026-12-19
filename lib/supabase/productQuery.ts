@@ -3,6 +3,7 @@ import type { Product } from '@/types'
 
 export interface ProductQueryFilters {
   category?: string
+  categoryId?: string
   difficulty?: string
   minPrice?: number
   maxPrice?: number
@@ -23,7 +24,9 @@ export async function getProductsWithClient(
     .select('*, category:categories(*)')
     .eq('active', true)
 
-  if (filters?.category) {
+  if (filters?.categoryId) {
+    query = query.eq('category_id', filters.categoryId)
+  } else if (filters?.category) {
     const { data: category } = await supabase
       .from('categories')
       .select('id')

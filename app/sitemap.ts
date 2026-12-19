@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { routing } from '@/i18n/routing'
+import { categoryLandingPages } from '@/lib/categoryPages'
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL!
 
@@ -81,7 +82,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createAdminClient()
   const { data: products } = await supabase
     .from('products')
-    .select('slug, updated_at')
+    .select('slug, updated_at, category_id')
     .eq('active', true)
     .order('updated_at', { ascending: false })
 
@@ -96,5 +97,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }))
   )
 
-  return [...staticRoutes, ...productRoutes]
+  const { data: categories } = await supabase
+    .from('categories')
+    .select('id, slug')
+    .in('slug', categoryLandingPages.map((category) => category.slug))
+
+  const categoryRoutes: MetadataRoute.Sitemap = (categories ?? []).flatMap((category) => {
+    const categoryProducts = (products ?? []).filter((product) => product.category_id === category.id)
+    if (categoryProducts.length === 0) return []
+
+    const lastModified = new Date(Math.max(...categoryProducts.map((product) => new Date(product.updated_at).getTime())))
+    return routing.locales.map((locale) => ({
+      url: `${BASE_URL}/${locale}/categoria/${category.slug}`,
+      lastModified,
+      changeFrequency: 'weekly' as const,
+      priority: 0.75,
+      alternates: buildAlternates(`/categoria/${category.slug}`),
+    }))
+  })
+
+  return [...staticRoutes, ...categoryRoutes, ...productRoutes]
 }
