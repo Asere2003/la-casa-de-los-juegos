@@ -12,6 +12,7 @@ import { useCartStore } from '@/store/cartStore'
 
 const localeLabels: Record<string, string> = { es: 'ES', en: 'EN', cat: 'CAT' }
 const productLanguageSwitchKey = 'product-language-switch'
+const productLocaleOverlayId = 'product-locale-transition'
 
 type ProductLanguageSwitch = {
   locale: 'es' | 'en' | 'cat'
@@ -25,6 +26,35 @@ function saveProductLanguageSwitch(locale: ProductLanguageSwitch['locale'], prod
     productPath,
     createdAt: Date.now(),
   } satisfies ProductLanguageSwitch))
+}
+
+function showProductLocaleOverlay(locale: string, productPath: string) {
+  const main = document.querySelector('main')
+  if (!main || document.getElementById(productLocaleOverlayId)) return
+
+  const overlay = document.createElement('div')
+  overlay.id = productLocaleOverlayId
+  overlay.setAttribute('aria-hidden', 'true')
+  overlay.inert = true
+  overlay.dataset.locale = locale
+  overlay.dataset.productPath = productPath
+  Object.assign(overlay.style, {
+    position: 'fixed',
+    inset: '0',
+    zIndex: '49',
+    overflow: 'hidden',
+    pointerEvents: 'none',
+    background: '#fff8f6',
+  })
+
+  const snapshot = main.cloneNode(true) as HTMLElement
+  snapshot.removeAttribute('id')
+  snapshot.style.position = 'absolute'
+  snapshot.style.top = `${main.getBoundingClientRect().top}px`
+  snapshot.style.left = '0'
+  snapshot.style.width = '100%'
+  overlay.appendChild(snapshot)
+  document.body.appendChild(overlay)
 }
 
 // ── Iconos ────────────────────────────────────────────────────
@@ -167,11 +197,13 @@ export default function Header() {
       pending = JSON.parse(stored) as ProductLanguageSwitch
     } catch {
       sessionStorage.removeItem(productLanguageSwitchKey)
+      document.getElementById(productLocaleOverlayId)?.remove()
       return
     }
 
     if (Date.now() - pending.createdAt > 30_000) {
       sessionStorage.removeItem(productLanguageSwitchKey)
+      document.getElementById(productLocaleOverlayId)?.remove()
       return
     }
 
@@ -180,6 +212,13 @@ export default function Header() {
       router.push(pending.productPath, { locale: pending.locale })
     }
   }, [pathname, locale, router])
+
+  useEffect(() => {
+    const overlay = document.getElementById(productLocaleOverlayId)
+    if (overlay?.dataset.locale === locale && overlay.dataset.productPath === pathname) {
+      overlay.remove()
+    }
+  }, [pathname, locale])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10)
@@ -275,6 +314,7 @@ export default function Header() {
     if (locale !== nextLocale) {
       const currentPath = `${pathname}${window.location.search}${window.location.hash}`
       if (/^\/producto\/[^/]+$/.test(pathname)) {
+        showProductLocaleOverlay(nextLocale, pathname)
         saveProductLanguageSwitch(nextLocale, currentPath)
         router.replace('/catalogo', { locale: nextLocale })
       } else {
