@@ -7,14 +7,15 @@ import EditorialBanner from '@/components/home/EditorialBanner'
 import HeroSection from '@/components/home/HeroSection'
 import NewArrivalsSection from '@/components/home/NewArrivalsSection'
 import { createClient } from '@/lib/supabase/server'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
+import { localizedProduct } from '@/lib/i18n/product'
 
 export async function generateMetadata(
   { params }: { params: Promise<{ locale: string }> }
 ): Promise<Metadata> {
   const { locale } = await params
-  const t = await getTranslations('home')
+  const t = await getTranslations({ locale, namespace: 'home' })
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lacasadelosjuegos.com'
   const description = t('hero_subtitle')
   return {
@@ -31,6 +32,8 @@ export async function generateMetadata(
     openGraph: {
       title: 'La Casa de los Juegos — Granada',
       description,
+      url: `${siteUrl}/${locale}`,
+      locale: locale === 'cat' ? 'ca_ES' : locale === 'en' ? 'en_GB' : 'es_ES',
       images: [{ url: `${siteUrl}/og-image.jpg`, width: 1200, height: 630, alt: 'La Casa de los Juegos' }],
     },
     twitter: {
@@ -43,7 +46,17 @@ export async function generateMetadata(
 }
 
 export default async function HomePage() {
+  const locale = await getLocale()
   const tHome = await getTranslations('home')
+  const tCommon = await getTranslations('common')
+  const tCatalogue = await getTranslations('catalogue')
+  const tProduct = await getTranslations('product')
+  const badgeLabels: Record<string, string> = {
+    nuevo: tCommon('new'),
+    agotandose: tProduct('low_stock'),
+    'ultimas-unidades': tCatalogue('last_units'),
+    oferta: tCommon('sale'),
+  }
 
   const [newArrivalsRaw, bestsellersRaw, categories] = await Promise.all([
     getProductsNewCuriosities({ sort: 'newest', limit: 4 }),
@@ -64,33 +77,39 @@ export default async function HomePage() {
     favoriteIds = (data ?? []).map(f => f.product_id)
   }
 
-  const newArrivals = newArrivalsRaw.map(p => ({
-    id:          p.id,
-    name:        p.name,
-    slug:        p.slug,
-    price:       p.price,
-    category:    p.category?.name ?? '',
-    badgeBg:     getCategoryColor(p.category?.slug ?? ''),
-    tag:         getBadgeLabel(p.badge),
-    description: p.description ?? '',
-    image:       p.images?.[0] ?? '',
-    avg_rating:   p.avg_rating ?? 0,
-    review_count: p.review_count ?? 0,
-  }))
+  const newArrivals = newArrivalsRaw.map(p => {
+    const display = localizedProduct(p, locale)
+    return {
+      id: p.id,
+      name: display.name,
+      slug: p.slug,
+      price: p.price,
+      category: display.categoryName ?? '',
+      badgeBg: getCategoryColor(p.category?.slug ?? ''),
+      tag: p.badge ? badgeLabels[p.badge] ?? null : null,
+      description: display.description ?? '',
+      image: p.images?.[0] ?? '',
+      avg_rating: p.avg_rating ?? 0,
+      review_count: p.review_count ?? 0,
+    }
+  })
 
-  const bestsellers = bestsellersRaw.map(p => ({
-    id:          p.id,
-    name:        p.name,
-    slug:        p.slug,
-    price:       p.price,
-    description: p.description ?? '',
-    tag:         getBadgeLabel(p.badge),
-    tagBg:       p.badge === 'ultimas-unidades' ? '#ba1a1a' : undefined,
-    featured:    p.featured,
-    image:       p.images?.[0] ?? '',
-    avg_rating:   p.avg_rating ?? 0,
-    review_count: p.review_count ?? 0,
-  }))
+  const bestsellers = bestsellersRaw.map(p => {
+    const display = localizedProduct(p, locale)
+    return {
+      id: p.id,
+      name: display.name,
+      slug: p.slug,
+      price: p.price,
+      description: display.description ?? '',
+      tag: p.badge ? badgeLabels[p.badge] ?? null : null,
+      tagBg: p.badge === 'ultimas-unidades' ? '#ba1a1a' : undefined,
+      featured: p.featured,
+      image: p.images?.[0] ?? '',
+      avg_rating: p.avg_rating ?? 0,
+      review_count: p.review_count ?? 0,
+    }
+  })
 
   const audienceGroups = [
     { label: tHome('age_kids'),   sub: tHome('age_kids_sub'),   borderColor: '#755b00', emoji: '👶' },
@@ -131,14 +150,4 @@ function getCategoryColor(slug: string): string {
     'habilidad':   '#4a5c1a',
   }
   return colors[slug] ?? '#2a170f'
-}
-
-function getBadgeLabel(badge?: string | null): string | null {
-  const labels: Record<string, string> = {
-    'nuevo':            'Nuevo',
-    'agotandose':       'Agotándose',
-    'ultimas-unidades': 'Últimas Unidades',
-    'oferta':           'Oferta',
-  }
-  return badge ? (labels[badge] ?? null) : null
 }

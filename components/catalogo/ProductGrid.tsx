@@ -6,6 +6,14 @@ import type { Product } from '@/types'
 import { useCartStore } from '@/store/cartStore'
 import { useLocale, useTranslations } from 'next-intl'
 import { useProductDrawerStore } from '@/store/productDrawerStore'
+import { localizedProduct } from '@/lib/i18n/product'
+
+const difficultyKeys = {
+  familiar: 'difficulty_family',
+  medio: 'difficulty_medium',
+  avanzado: 'difficulty_advanced',
+  experto: 'difficulty_expert',
+} as const
 
 // ── ProductCard ──────────────────────────────────────────
 interface CardProps {
@@ -23,6 +31,7 @@ function ProductCard({ product, index, userId, isFavorite }: CardProps) {
   const tCommon = useTranslations('common')
   const tProduct = useTranslations('product')
   const tA11y = useTranslations('accessibility')
+  const display = localizedProduct(product, locale)
 
   const handleProductClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return
@@ -52,12 +61,12 @@ function ProductCard({ product, index, userId, isFavorite }: CardProps) {
         href={`/${locale}/producto/${product.slug}`}
         onClick={handleProductClick}
         className="relative aspect-[3/4] overflow-hidden block focus-visible:ring-2 focus-visible:ring-[#c9a84c]"
-        aria-label={`Ver ${product.name}`}
+        aria-label={tA11y('view_product', { name: display.name })}
       >
         {product.images?.[0] ? (
           <Image
             src={product.images[0]}
-            alt={product.name}
+            alt={display.name}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             className="object-contain p-4 transition-transform duration-500 group-hover:scale-105"
@@ -75,7 +84,7 @@ function ProductCard({ product, index, userId, isFavorite }: CardProps) {
             className="absolute top-3 left-3 text-white text-[8px] font-mono px-2 py-0.5 uppercase tracking-tighter"
             style={{ background: '#1a5c2a', borderRadius: '2px' }}
           >
-            {product.category.emoji} {product.category.name}
+            {product.category.emoji} {display.categoryName}
           </span>
         )}
 
@@ -121,7 +130,7 @@ function ProductCard({ product, index, userId, isFavorite }: CardProps) {
           onClick={handleProductClick}
           className="font-headline italic text-sm md:text-base leading-snug mb-1 group-hover:text-[#004317] transition-colors focus-visible:ring-2 focus-visible:ring-[#c9a84c] rounded flex-1"
         >
-          {product.name}
+          {display.name}
         </a>
 
         {/* Estrellas — solo si hay reseñas */}
@@ -145,9 +154,9 @@ function ProductCard({ product, index, userId, isFavorite }: CardProps) {
         )}
 
         {/* Descripción — solo desktop */}
-        {product.description && (
+        {display.description && (
           <p className="text-xs text-[#40493f] italic mb-3 line-clamp-2 hidden md:block">
-            {product.description}
+            {display.description}
           </p>
         )}
 
@@ -163,7 +172,7 @@ function ProductCard({ product, index, userId, isFavorite }: CardProps) {
           )}
           {product.difficulty && (
             <span className="font-mono text-[8px] text-[#717a6f] bg-[#fff1ec] px-1.5 py-0.5 capitalize" style={{ borderRadius: '2px' }}>
-              {product.difficulty}
+              {t(difficultyKeys[product.difficulty])}
             </span>
           )}
         </div>
@@ -186,7 +195,7 @@ function ProductCard({ product, index, userId, isFavorite }: CardProps) {
           ) : (
             <button
               onClick={() => addItem(product, 1)}
-              aria-label={tA11y('add_to_cart', { name: product.name })}
+              aria-label={tA11y('add_to_cart', { name: display.name })}
               className="bg-[#004317] text-white p-1.5 hover:rotate-[-2deg] hover:bg-[#1a5c2a] transition-all active:scale-90 focus-visible:ring-2 focus-visible:ring-[#c9a84c]"
               style={{ borderRadius: '2px' }}
             >

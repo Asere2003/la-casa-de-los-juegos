@@ -19,6 +19,12 @@
     "cards": "Card Games",
     "skill": "Skill Games"
   },
+  "seo": {
+    "site_description": "La Casa de los Juegos in Granada: board games, puzzles, chess and playful curiosities. Explore the products in our catalogue.",
+    "catalogue_title": "Board games, puzzles and chess catalogue",
+    "catalogue_description": "Explore the catalogue of La Casa de los Juegos in Granada. Compare board games, puzzles and chess products through images, details and prices.",
+    "product_fallback": "Discover {name} in the La Casa de los Juegos catalogue. Browse its images, details and price."
+  },
   "category_pages": {
     "label": "From our catalogue",
     "breadcrumb": "Breadcrumb",
@@ -26,14 +32,14 @@
     "product_list": "{category} products",
     "browse": "Explore categories",
     "boardgames_title": "Board games in Granada",
-    "boardgames_description": "Explore the board games in the catalogue of La Casa de los Juegos in Granada. See each title, its features and price.",
-    "boardgames_intro": "Explore the board games in our catalogue. Each product page includes images, details and a price to help you choose a game for your next session.",
+    "boardgames_description": "Board games from the La Casa de los Juegos catalogue in Granada. Compare titles, images and prices for your next game night.",
+    "boardgames_intro": "Looking for a game to share around the table? Compare the titles in our catalogue. Check the images, price and player count when listed on each product page before choosing.",
     "chess_title": "Chess in Granada",
-    "chess_description": "Discover the chess products at La Casa de los Juegos in Granada. Compare designs, details and prices on their product pages.",
-    "chess_intro": "Browse our selection of chess products. Each product page has images and details so you can compare the options before choosing.",
+    "chess_description": "Chess products from the La Casa de los Juegos catalogue in Granada. Browse designs, images and prices for each product.",
+    "chess_intro": "Browse the chess products in our catalogue and look at the images, material when listed, and price of each one. The product pages help you compare designs.",
     "puzzles_title": "Puzzles and brain teasers in Granada",
-    "puzzles_description": "Discover puzzles and brain teasers at La Casa de los Juegos in Granada. Browse images, details and prices for each product.",
-    "puzzles_intro": "Find the puzzles and brain teasers from our catalogue here. Browse the images and details of each product to find a challenge that suits you."
+    "puzzles_description": "Puzzles and brain teasers from the La Casa de los Juegos catalogue in Granada. Explore their images, details and prices.",
+    "puzzles_intro": "This selection brings together puzzles and brain teasers in different formats. Browse each product's images and description to find the kind of challenge you prefer."
   },
   "home": {
     "hero_title": "Welcome to\n<highlight>the house</highlight>\nof games",

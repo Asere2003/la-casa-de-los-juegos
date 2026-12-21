@@ -39,8 +39,10 @@ const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL!
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: 'accessibility' })
+  const tSeo = await getTranslations({ locale, namespace: 'seo' })
+  const description = tSeo('site_description')
 
-  const ogLocale: Record<string, string> = { es: 'es_ES', en: 'en_US', cat: 'ca_ES' }
+  const ogLocale: Record<string, string> = { es: 'es_ES', en: 'en_GB', cat: 'ca_ES' }
 
   return {
     metadataBase: new URL(BASE_URL),
@@ -48,8 +50,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       default: 'La Casa de los Juegos — Granada',
       template: '%s | La Casa de los Juegos',
     },
-    description: 'Juegos de mesa, puzzles, ajedrez y curiosidades lúdicas de todo el mundo. La tienda más especial de Granada, ahora en tu hogar.',
-    keywords: ['juegos de mesa', 'puzzles', 'ajedrez', 'juegos del mundo', 'Granada'],
+    description,
     robots: {
       index: true,
       follow: true,
@@ -60,13 +61,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       type: 'website',
       url: `${BASE_URL}/${locale}`,
       title: 'La Casa de los Juegos — Granada',
-      description: 'Juegos de mesa, puzzles, ajedrez y curiosidades lúdicas de todo el mundo. La tienda más especial de Granada, ahora en tu hogar.',
+      description,
       images: [{ url: `${BASE_URL}/og-image.jpg`, width: 1200, height: 630, alt: 'La Casa de los Juegos' }],
     },
     twitter: {
       card: 'summary_large_image',
       title: 'La Casa de los Juegos — Granada',
-      description: 'Juegos de mesa, puzzles, ajedrez y curiosidades lúdicas de todo el mundo. La tienda más especial de Granada, ahora en tu hogar.',
+      description,
       images: [`${BASE_URL}/og-image.jpg`],
     },
     other: { 'skip-label': t('skip_to_content') },
@@ -94,7 +95,7 @@ export default async function RootLayout({
   const userId = user?.id ?? null
 
   return (
-    <html lang={locale} data-scroll-behavior="smooth" className={`${notoSerif.variable} ${newsreader.variable}`}>
+    <html lang={locale === 'cat' ? 'ca' : locale} data-scroll-behavior="smooth" className={`${notoSerif.variable} ${newsreader.variable}`}>
       <head>
         <link
           rel="stylesheet"

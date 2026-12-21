@@ -13,21 +13,23 @@ import RelatedProducts from '@/components/producto/RelatedProducts'
 import { createClient } from '@/lib/supabase/server'
 import { getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
+import { localizedProduct } from '@/lib/i18n/product'
 
 export async function generateMetadata(
   { params }: { params: Promise<{ locale: string; slug: string }> }
 ): Promise<Metadata> {
   const { slug, locale } = await params
   const product = await getProductBySlug(slug)
-  const t = await getTranslations('common')
+  const t = await getTranslations({ locale, namespace: 'common' })
 
   if (!product) return { title: t('error') }
 
+  const display = localizedProduct(product, locale)
+  const tSeo = await getTranslations({ locale, namespace: 'seo' })
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lacasadelosjuegos.com'
   const canonical = `${siteUrl}/${locale}/producto/${slug}`
-  const title = `${product.name} | La Casa de los Juegos`
-  const description = product.description?.slice(0, 160) ||
-    `Compra ${product.name} en La Casa de los Juegos. Envío rápido a España.`
+  const title = display.name
+  const description = display.description?.slice(0, 160) || tSeo('product_fallback', { name: display.name })
 
   return {
     title,
@@ -49,7 +51,7 @@ export async function generateMetadata(
         url: product.images[0],
         width: 800,
         height: 800,
-        alt: product.name,
+        alt: display.name,
       }] : [],
       type: 'website',
       locale: locale === 'cat' ? 'ca_ES' : locale === 'en' ? 'en_GB' : 'es_ES',
@@ -68,6 +70,7 @@ export default async function ProductoPage({ params}: { params: Promise<{ locale
   const product = await getProductBySlug(slug)
 
   if (!product) notFound()
+  const display = localizedProduct(product, locale)
 
   // ← Obtener usuario y favorito
   const supabase = await createClient()
@@ -96,8 +99,8 @@ export default async function ProductoPage({ params}: { params: Promise<{ locale
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: product.name,
-    description: product.description ?? undefined,
+    name: display.name,
+    description: display.description ?? undefined,
     image: product.images,
     sku: product.sku ?? product.id,
     url: productUrl,
@@ -127,14 +130,14 @@ export default async function ProductoPage({ params}: { params: Promise<{ locale
     <div className="min-h-screen bg-[#fff8f6] overflow-x-hidden">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd).replace(/</g, '\\u003c') }}
       />
       <ProductMeta product={product} />
       <div className="max-w-7xl mx-auto px-5 md:px-10 py-10">
         <BackButton />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
           <div className="lg:col-span-7">
-            <ProductGallery images={product.images} name={product.name} />
+            <ProductGallery images={product.images} name={display.name} />
           </div>
           <div className="lg:col-span-5 flex flex-col gap-6">
             <ProductInfo
@@ -143,7 +146,7 @@ export default async function ProductoPage({ params}: { params: Promise<{ locale
               isFavorite={isFavorite}
             />
             <ProductBadges product={product} />
-            <ProductDescription description={product.description} />
+            <ProductDescription description={display.description} />
             <ProductActions product={product} />
           </div>
         </div>

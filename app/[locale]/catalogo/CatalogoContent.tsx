@@ -40,6 +40,7 @@ export default function CatalogoContent({ initialSearchParams, initialProducts, 
   const router = useRouter()
   const tCategories = useTranslations('categories')
   const tCategoryPages = useTranslations('category_pages')
+  const tCatalogue = useTranslations('catalogue')
 
   const [filters, setFilters] = useState<CatalogFilters>({
     category:   initialSearchParams.category   || '',
@@ -92,7 +93,7 @@ export default function CatalogoContent({ initialSearchParams, initialProducts, 
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
         />
-        <section className="flex-1 min-w-0" aria-label="Resultados del catálogo">
+        <section className="flex-1 min-w-0" aria-label={tCatalogue('product_list')}>
           {categoryPageSlugs.length > 0 && (
             <nav aria-label={tCategoryPages('browse')} className="flex flex-wrap items-center gap-2 mb-6">
               <span className="font-mono text-[9px] uppercase tracking-wide text-[#717a6f] mr-1">{tCategoryPages('browse')}</span>

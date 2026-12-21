@@ -19,6 +19,12 @@
     "cards": "Jocs de cartes",
     "skill": "Jocs d'habilitat"
   },
+  "seo": {
+    "site_description": "La Casa de los Juegos a Granada: jocs de taula, trencaclosques, escacs i curiositats lúdiques. Explora els productes del nostre catàleg.",
+    "catalogue_title": "Catàleg de jocs de taula, trencaclosques i escacs",
+    "catalogue_description": "Explora el catàleg de La Casa de los Juegos a Granada. Compara jocs de taula, trencaclosques i escacs amb imatges, detalls i preus.",
+    "product_fallback": "Descobreix {name} al catàleg de La Casa de los Juegos. Consulta'n les imatges, les característiques i el preu."
+  },
   "category_pages": {
     "label": "Selecció del catàleg",
     "breadcrumb": "Ruta de navegació",
@@ -26,14 +32,14 @@
     "product_list": "Productes de {category}",
     "browse": "Explora les categories",
     "boardgames_title": "Jocs de taula a Granada",
-    "boardgames_description": "Explora els jocs de taula del catàleg de La Casa de los Juegos a Granada. Consulta cada títol, les característiques i el preu.",
-    "boardgames_intro": "Explora els jocs de taula del nostre catàleg. Cada fitxa inclou imatges, detalls i preu per ajudar-te a triar un joc per a la pròxima partida.",
+    "boardgames_description": "Jocs de taula del catàleg de La Casa de los Juegos a Granada. Compara títols, imatges i preus per a la pròxima partida.",
+    "boardgames_intro": "Si busques un joc per compartir taula, aquí pots comparar els títols del nostre catàleg. Revisa les imatges, el preu i el nombre de jugadors quan consti a cada fitxa abans de triar.",
     "chess_title": "Escacs a Granada",
-    "chess_description": "Descobreix els productes d'escacs de La Casa de los Juegos a Granada. Compara dissenys, característiques i preus a les fitxes.",
-    "chess_intro": "Aquí trobaràs la nostra selecció de productes d'escacs. Consulta les imatges i les característiques de cada fitxa per comparar les opcions abans de triar.",
+    "chess_description": "Productes d'escacs del catàleg de La Casa de los Juegos a Granada. Consulta dissenys, imatges i preus de cada producte.",
+    "chess_intro": "Consulta els productes d'escacs del catàleg i fixa't en les imatges, el material quan consti a la fitxa i el preu de cadascun. Així pots comparar els dissenys.",
     "puzzles_title": "Trencaclosques i jocs d'enginy a Granada",
-    "puzzles_description": "Descobreix els trencaclosques i jocs d'enginy de La Casa de los Juegos a Granada. Consulta imatges, detalls i preus de cada producte.",
-    "puzzles_intro": "Reunim aquí els trencaclosques i jocs d'enginy del nostre catàleg. Mira les imatges i característiques de cada proposta per trobar un repte que t'agradi."
+    "puzzles_description": "Trencaclosques i jocs d'enginy del catàleg de La Casa de los Juegos a Granada. Explora'n les imatges, els detalls i els preus.",
+    "puzzles_intro": "Aquesta selecció reuneix trencaclosques i jocs d'enginy de formats diferents. Mira les imatges i la descripció de cada fitxa per triar el tipus de repte que prefereixes."
   },
   "home": {
     "hero_title": "Benvingut a\n<highlight>la casa</highlight>\ndels jocs",

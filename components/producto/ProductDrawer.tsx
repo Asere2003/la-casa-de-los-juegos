@@ -14,6 +14,8 @@ import { getProductBySlug } from '@/lib/supabase/queries'
 import { usePathname } from 'next/navigation'
 import { useProductDrawerStore } from '@/store/productDrawerStore'
 import { useTranslations } from 'next-intl'
+import { useLocale } from 'next-intl'
+import { localizedProduct } from '@/lib/i18n/product'
 
 interface ProductDrawerProps {
   userId: string | null
@@ -29,12 +31,14 @@ export default function ProductDrawer({ userId }: ProductDrawerProps) {
 
   const t      = useTranslations('product_drawer')
   const tA11y  = useTranslations('accessibility')
+  const locale = useLocale()
   const router = useRouter()
 
   const [product, setProduct]       = useState<Product | null>(null)
   const [loading, setLoading]       = useState(false)
   const [error, setError]           = useState(false)
   const [isFavorite, setIsFavorite] = useState(false)
+  const display = product ? localizedProduct(product, locale) : null
 
   const closeRef   = useRef<HTMLButtonElement>(null)
   const drawerRef  = useRef<HTMLDivElement>(null)
@@ -147,7 +151,7 @@ export default function ProductDrawer({ userId }: ProductDrawerProps) {
         ref={drawerRef}
         role="dialog"
         aria-modal="true"
-        aria-label={product?.name ?? t('title')}
+        aria-label={display?.name ?? t('title')}
         className={`
           fixed z-[72] bg-[#fff8f6] shadow-2xl shadow-[#2a170f]/40
           transition-all duration-300 ease-in-out flex flex-col
@@ -168,7 +172,7 @@ export default function ProductDrawer({ userId }: ProductDrawerProps) {
             </span>
             {product && (
               <span className="font-headline italic text-sm text-[#2a170f] truncate">
-                {product.name}
+                {display?.name}
               </span>
             )}
           </div>
@@ -228,12 +232,12 @@ export default function ProductDrawer({ userId }: ProductDrawerProps) {
               {/* ── Móvil: una columna ── */}
               <div className="md:hidden pb-10">
                 <div className="px-5 pt-5">
-                  <ProductGallery images={product.images} name={product.name} />
+                  <ProductGallery images={product.images} name={display?.name ?? product.name} />
                 </div>
                 <div className="px-6 pt-6 flex flex-col gap-5">
                   <ProductInfo product={product} userId={userId} isFavorite={isFavorite} />
                   <ProductBadges product={product} />
-                  <ProductDescription description={product.description} />
+                  <ProductDescription description={display?.description} />
                   <ProductActions product={product} onAddToCart={handleClose} />
                   <Link
                     href={`/producto/${slug}`}
@@ -255,14 +259,14 @@ export default function ProductDrawer({ userId }: ProductDrawerProps) {
 
                 {/* Columna izquierda — galería */}
                 <div className="overflow-y-auto border-r border-[#c0c9bc]/20 p-6 bg-white">
-                  <ProductGallery images={product.images} name={product.name} />
+                  <ProductGallery images={product.images} name={display?.name ?? product.name} />
                 </div>
 
                 {/* Columna derecha — info + acciones */}
                 <div className="overflow-y-auto p-6 flex flex-col gap-5">
                   <ProductInfo product={product} userId={userId} isFavorite={isFavorite} />
                   <ProductBadges product={product} />
-                  <ProductDescription description={product.description} />
+                  <ProductDescription description={display?.description} />
                   <div className="mt-auto pt-4 flex flex-col gap-3">
                     <ProductActions product={product} onAddToCart={handleClose} />
                     <Link

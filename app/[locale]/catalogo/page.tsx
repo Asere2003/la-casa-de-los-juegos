@@ -23,10 +23,11 @@ export async function generateMetadata(
   { params }: { params: Promise<{ locale: string }> }
 ): Promise<Metadata> {
   const { locale } = await params
+  const t = await getTranslations({ locale, namespace: 'seo' })
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lacasadelosjuegos.com'
   const canonical = `${siteUrl}/${locale}/catalogo`
-  const title = 'Catálogo de juegos de mesa, puzzles y ajedrez'
-  const description = 'Descubre nuestra selección de juegos de mesa, puzzles, ajedrez y curiosidades lúdicas de todo el mundo. Envío rápido a España.'
+  const title = t('catalogue_title')
+  const description = t('catalogue_description')
 
   return {
     title,
@@ -43,7 +44,8 @@ export async function generateMetadata(
       title,
       description,
       url: canonical,
-      images: [{ url: `${siteUrl}/og-image.jpg`, width: 1200, height: 630, alt: 'Catálogo La Casa de los Juegos' }],
+      locale: locale === 'cat' ? 'ca_ES' : locale === 'en' ? 'en_GB' : 'es_ES',
+      images: [{ url: `${siteUrl}/og-image.jpg`, width: 1200, height: 630, alt: title }],
     },
     twitter: {
       card: 'summary_large_image',
@@ -58,7 +60,8 @@ export default async function CatalogoPage({ params: routeParams, searchParams }
   const { locale } = await routeParams
   const params = await searchParams
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lacasadelosjuegos.com'
-  const t = await getTranslations('common')
+  const t = await getTranslations({ locale, namespace: 'common' })
+  const tNav = await getTranslations({ locale, namespace: 'nav' })
 
   const supabase = await createClient()
   const initialProducts = await getProductsWithClient(supabase, {
@@ -95,13 +98,13 @@ export default async function CatalogoPage({ params: routeParams, searchParams }
       {
         '@type': 'ListItem',
         position: 1,
-        name: 'Inicio',
+        name: tNav('home'),
         item: `${siteUrl}/${locale}`,
       },
       {
         '@type': 'ListItem',
         position: 2,
-        name: 'Catálogo',
+        name: tNav('catalogue'),
         item: `${siteUrl}/${locale}/catalogo`,
       },
     ],

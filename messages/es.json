@@ -19,6 +19,12 @@
     "cards": "Cartas",
     "skill": "Habilidad"
   },
+  "seo": {
+    "site_description": "La Casa de los Juegos en Granada: juegos de mesa, puzles, ajedrez y curiosidades lúdicas. Explora los productos de nuestro catálogo.",
+    "catalogue_title": "Catálogo de juegos de mesa, puzles y ajedrez",
+    "catalogue_description": "Explora el catálogo de La Casa de los Juegos en Granada. Compara juegos de mesa, puzles y ajedrez con sus imágenes, detalles y precios.",
+    "product_fallback": "Descubre {name} en el catálogo de La Casa de los Juegos. Consulta sus imágenes, características y precio."
+  },
   "category_pages": {
     "label": "Selección del catálogo",
     "breadcrumb": "Ruta de navegación",
@@ -26,14 +32,14 @@
     "product_list": "Productos de {category}",
     "browse": "Explorar categorías",
     "boardgames_title": "Juegos de mesa en Granada",
-    "boardgames_description": "Explora los juegos de mesa del catálogo de La Casa de los Juegos en Granada. Consulta cada título, sus características y su precio.",
-    "boardgames_intro": "Explora los juegos de mesa que forman parte de nuestro catálogo. Cada ficha reúne imágenes, detalles y precio para ayudarte a elegir un juego para tu próxima partida.",
+    "boardgames_description": "Juegos de mesa del catálogo de La Casa de los Juegos en Granada. Compara títulos, imágenes y precios para elegir tu próxima partida.",
+    "boardgames_intro": "Si buscas un juego para compartir mesa, aquí puedes comparar los títulos de nuestro catálogo. Revisa las imágenes, el precio y el número de jugadores cuando figure en cada ficha antes de decidir.",
     "chess_title": "Ajedrez en Granada",
-    "chess_description": "Descubre los productos de ajedrez de La Casa de los Juegos en Granada. Compara diseños, características y precios en sus fichas.",
-    "chess_intro": "Aquí encontrarás nuestra selección de productos de ajedrez. Consulta las imágenes y características de cada ficha para comparar las opciones antes de elegir.",
-    "puzzles_title": "Puzzles y rompecabezas en Granada",
-    "puzzles_description": "Descubre los puzzles y juegos de ingenio de La Casa de los Juegos en Granada. Consulta imágenes, detalles y precios de cada producto.",
-    "puzzles_intro": "Reunimos aquí los puzzles y juegos de ingenio de nuestro catálogo. Mira las imágenes y características de cada propuesta para encontrar un reto que encaje contigo."
+    "chess_description": "Ajedrez del catálogo de La Casa de los Juegos en Granada. Consulta diseños, imágenes y precios de cada producto.",
+    "chess_intro": "Consulta las opciones de ajedrez del catálogo y fíjate en las imágenes, el material cuando esté indicado y el precio de cada producto. Las fichas te ayudan a comparar los diseños.",
+    "puzzles_title": "Puzles y rompecabezas en Granada",
+    "puzzles_description": "Puzles y juegos de ingenio del catálogo de La Casa de los Juegos en Granada. Explora sus imágenes, detalles y precios.",
+    "puzzles_intro": "Esta selección reúne puzles y juegos de ingenio de distintos formatos. Mira las imágenes y la descripción de cada ficha para elegir el tipo de reto que prefieres."
   },
   "home": {
     "hero_title": "Bienvenido a\n<highlight>la casa</highlight>\nde los juegos",

@@ -3,6 +3,8 @@
 import FavoriteButton from '@/components/FavoriteButton'
 import type { Product } from '@/types'
 import { useTranslations } from 'next-intl'
+import { useLocale } from 'next-intl'
+import { localizedProduct } from '@/lib/i18n/product'
 
 interface Props {
   product: Product
@@ -13,6 +15,8 @@ interface Props {
 export default function ProductInfo({ product, userId, isFavorite }: Props) {
   const t = useTranslations('product')
   const tCommon = useTranslations('common')
+  const locale = useLocale()
+  const display = localizedProduct(product, locale)
 
   const isLowStock   = product.stock > 0 && product.stock <= 3
   const isOutOfStock = product.stock === 0
@@ -63,7 +67,7 @@ export default function ProductInfo({ product, userId, isFavorite }: Props) {
 
       {/* Nombre */}
       <h1 className="font-headline text-3xl md:text-4xl lg:text-5xl text-[#2a170f] leading-tight italic tracking-tight">
-        {product.name}
+        {display.name}
       </h1>
 
       {/* Categoría badge */}
@@ -72,7 +76,7 @@ export default function ProductInfo({ product, userId, isFavorite }: Props) {
           className="inline-flex items-center gap-1.5 text-white font-mono text-[9px] uppercase tracking-wider px-3 py-1.5 w-fit"
           style={{ background: '#1a5c2a', borderRadius: '2px' }}
         >
-          {product.category.emoji} {product.category.name}
+          {product.category.emoji} {display.categoryName}
         </span>
       )}
 

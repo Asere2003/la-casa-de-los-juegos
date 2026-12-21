@@ -55,6 +55,7 @@ export default async function ProductCard({
   isFavorite = false,
 }: ProductCardProps) {
   const t      = await getTranslations('product_card')
+  const tCommon = await getTranslations('common')
   const locale = await getLocale()
   const href   = `/${locale}/producto/${product.slug}`
 
@@ -92,7 +93,7 @@ export default async function ProductCard({
           {product.tag && (
             <span
               className={`text-[9px] font-mono px-2 py-0.5 uppercase tracking-tight font-bold ${
-                product.tag === 'Nuevo'
+                product.tag === tCommon('new')
                   ? 'bg-[#C9A84C] text-[#2A170F]'
                   : 'bg-[#ba1a1a] text-white'
               }`}
