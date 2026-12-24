@@ -10,7 +10,8 @@ import type { Product } from '@/types'
 import ProductGrid from '@/components/catalogo/ProductGrid'
 import SortSelect from '@/components/catalogo/SortSelect'
 import { Link, useRouter } from '@/i18n/navigation'
-import { categoryLandingPages } from '@/lib/categoryPages'
+import { localizedCategoryName } from '@/lib/i18n/product'
+import { useLocale } from 'next-intl'
 import { useTranslations } from 'next-intl'
 
 interface SearchParams {
@@ -26,7 +27,7 @@ interface SearchParams {
 interface Props {
   initialSearchParams: SearchParams
   initialProducts: Product[]
-  categoryPageSlugs: string[]
+  categoryPages: { slug: string; name: string; name_en: string; name_cat: string }[]
   userId?: string | null     
   favoriteIds?: string[]       
 }
@@ -36,9 +37,9 @@ const DEFAULT_FILTERS: CatalogFilters = {
   difficulty: '', players: '', search: '', sort: 'newest',
 }
 
-export default function CatalogoContent({ initialSearchParams, initialProducts, categoryPageSlugs, userId = null, favoriteIds = [] }: Props) {
+export default function CatalogoContent({ initialSearchParams, initialProducts, categoryPages, userId = null, favoriteIds = [] }: Props) {
   const router = useRouter()
-  const tCategories = useTranslations('categories')
+  const locale = useLocale()
   const tCategoryPages = useTranslations('category_pages')
   const tCatalogue = useTranslations('catalogue')
 
@@ -94,17 +95,17 @@ export default function CatalogoContent({ initialSearchParams, initialProducts, 
           onClose={() => setSidebarOpen(false)}
         />
         <section className="flex-1 min-w-0" aria-label={tCatalogue('product_list')}>
-          {categoryPageSlugs.length > 0 && (
+          {categoryPages.length > 0 && (
             <nav aria-label={tCategoryPages('browse')} className="flex flex-wrap items-center gap-2 mb-6">
               <span className="font-mono text-[9px] uppercase tracking-wide text-[#717a6f] mr-1">{tCategoryPages('browse')}</span>
-              {categoryLandingPages.filter((category) => categoryPageSlugs.includes(category.slug)).map((category) => (
+              {categoryPages.map((category) => (
                 <Link
                   key={category.slug}
                   href={`/categoria/${category.slug}`}
                   className="font-mono text-[9px] uppercase tracking-wide px-3 py-1.5 border border-[#c0c9bc]/60 text-[#2a170f] hover:border-[#004317] hover:text-[#004317] focus-visible:ring-2 focus-visible:ring-[#c9a84c]"
                   style={{ borderRadius: '2px' }}
                 >
-                  {tCategories(category.key)}
+                  {localizedCategoryName(category, locale)}
                 </Link>
               ))}
             </nav>

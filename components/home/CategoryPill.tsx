@@ -1,6 +1,5 @@
 import { Category } from '@/types'
 import { Link } from '@/i18n/navigation'
-import { isCategoryLandingSlug } from '@/lib/categoryPages'
 
 type CategoryPillProps = {
   item: Category
@@ -8,7 +7,7 @@ type CategoryPillProps = {
 }
 
 export default function CategoryPill({ item, label }: CategoryPillProps) {
-  const href = isCategoryLandingSlug(item.slug) && item.product_count > 0
+  const href = item.product_count > 0
     ? `/categoria/${item.slug}`
     : `/catalogo?category=${item.slug}`
 

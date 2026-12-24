@@ -5,7 +5,6 @@ import type { Product } from '@/types'
 import { useTranslations } from 'next-intl'
 import { useLocale } from 'next-intl'
 import { localizedProduct } from '@/lib/i18n/product'
-import { isCategoryLandingSlug } from '@/lib/categoryPages'
 
 interface Props {
   product: Product
@@ -36,9 +35,7 @@ export default function ProductMeta({ product }: Props) {
                 <path d="m9 18 6-6-6-6"/>
               </svg>
               <Link
-                href={isCategoryLandingSlug(product.category.slug)
-                  ? `/categoria/${product.category.slug}`
-                  : `/catalogo?category=${product.category.slug}`}
+                href={`/categoria/${product.category.slug}`}
                 className="hover:text-[#004317] transition-colors focus-visible:ring-2 focus-visible:ring-[#c9a84c] rounded"
               >
                 {product.category.emoji} {display.categoryName}

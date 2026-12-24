@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 
 import ProductGrid from '@/components/catalogo/ProductGrid'
 import { Link } from '@/i18n/navigation'
-import { categoryLandingPages, isCategoryLandingSlug } from '@/lib/categoryPages'
+import { categoryLandingPages, genericCategoryCopy } from '@/lib/categoryPages'
 import { getProductsWithClient } from '@/lib/supabase/productQuery'
 import { createClient } from '@/lib/supabase/server'
 import { localizedCategoryName } from '@/lib/i18n/product'
@@ -17,8 +17,6 @@ type Props = {
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lacasadelosjuegos.com'
 
 const getCategoryData = cache(async (slug: string) => {
-  if (!isCategoryLandingSlug(slug)) return null
-
   const supabase = await createClient()
   const { data: category, error } = await supabase
     .from('categories')
@@ -37,12 +35,13 @@ const getCategoryData = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params
   const data = await getCategoryData(slug)
-  if (!data || !isCategoryLandingSlug(slug)) notFound()
+  if (!data) notFound()
 
-  const page = categoryLandingPages.find((category) => category.slug === slug)!
+  const page = categoryLandingPages.find((category) => category.slug === slug)
   const t = await getTranslations({ locale, namespace: 'category_pages' })
-  const title = t(`${page.key}_title`)
-  const description = t(`${page.key}_description`)
+  const copy = genericCategoryCopy(localizedCategoryName(data.category, locale), locale)
+  const title = page ? t(`${page.key}_title`) : copy.title
+  const description = page ? t(`${page.key}_description`) : copy.description
   const canonical = `${siteUrl}/${locale}/categoria/${slug}`
 
   return {
@@ -76,13 +75,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CategoryPage({ params }: Props) {
   const { locale, slug } = await params
   const data = await getCategoryData(slug)
-  if (!data || !isCategoryLandingSlug(slug)) notFound()
+  if (!data) notFound()
 
-  const page = categoryLandingPages.find((category) => category.slug === slug)!
+  const page = categoryLandingPages.find((category) => category.slug === slug)
   const t = await getTranslations({ locale, namespace: 'category_pages' })
   const tNav = await getTranslations({ locale, namespace: 'nav' })
   const name = localizedCategoryName(data.category, locale)
-  const title = t(`${page.key}_title`)
+  const copy = genericCategoryCopy(name, locale)
+  const title = page ? t(`${page.key}_title`) : copy.title
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -122,7 +122,7 @@ export default async function CategoryPage({ params }: Props) {
           </nav>
           <p className="font-mono text-[9px] section-label uppercase tracking-[0.22em] text-[#805533] mb-2">{t('label')}</p>
           <h1 className="text-2xl text-primary font-bold font-headline md:text-4xl">{title}</h1>
-          <p className="font-body italic text-[#40493f] max-w-3xl mt-5">{t(`${page.key}_intro`)}</p>
+          <p className="font-body italic text-[#40493f] max-w-3xl mt-5">{page ? t(`${page.key}_intro`) : copy.intro}</p>
           <p className="font-mono text-[10px] uppercase tracking-wide text-[#717a6f] mt-4">{t('found', { count: data.products.length })}</p>
         </div>
       </div>

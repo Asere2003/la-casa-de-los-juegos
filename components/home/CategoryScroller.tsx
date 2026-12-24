@@ -1,6 +1,7 @@
 import type { Category } from '@/types/index'
 import CategoryPill from '@/components/home/CategoryPill'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { localizedCategoryName } from '@/lib/i18n/product'
 
 type CategoryScrollerProps = {
   items: Category[]
@@ -8,6 +9,7 @@ type CategoryScrollerProps = {
 
 export default async function CategoryScroller({ items }: CategoryScrollerProps) {
   const tCat      = await getTranslations('categories')
+  const locale = await getLocale()
   const tCatalogue = await getTranslations('catalogue')
 
   return (
@@ -19,7 +21,7 @@ export default async function CategoryScroller({ items }: CategoryScrollerProps)
             <CategoryPill
               key={item.slug}
               item={item}
-              label={tCat(item.key as any)}
+              label={tCat.has(item.key) ? tCat(item.key as never) : localizedCategoryName(item, locale)}
             />
           ))}
         </div>

@@ -1,7 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { routing } from '@/i18n/routing'
-import { categoryLandingPages } from '@/lib/categoryPages'
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL!
 
@@ -100,7 +99,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { data: categories } = await supabase
     .from('categories')
     .select('id, slug')
-    .in('slug', categoryLandingPages.map((category) => category.slug))
 
   const categoryRoutes: MetadataRoute.Sitemap = (categories ?? []).flatMap((category) => {
     const categoryProducts = (products ?? []).filter((product) => product.category_id === category.id)
