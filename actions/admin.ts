@@ -1,15 +1,14 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/supabase/requireAdmin'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 
 // ── Crear producto ──────────────────────────────────────────
 export async function crearProducto(formData: FormData) {
-  const supabase = await createClient()
-
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'No autenticado' }
+  const access = await requireAdmin()
+  if ('error' in access) return { error: access.error }
+  const { supabase } = access
 
   const data = {
     name: formData.get('name') as string,
@@ -46,10 +45,9 @@ export async function crearProducto(formData: FormData) {
 
 // ── Editar producto ─────────────────────────────────────────
 export async function editarProducto(id: string, formData: FormData) {
-  const supabase = await createClient()
-
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'No autenticado' }
+  const access = await requireAdmin()
+  if ('error' in access) return { error: access.error }
+  const { supabase } = access
 
   const data = {
     name: formData.get('name') as string,
@@ -87,7 +85,9 @@ export async function editarProducto(id: string, formData: FormData) {
 
 // ── Toggle activo/inactivo ──────────────────────────────────
 export async function toggleActivo(id: string, active: boolean) {
-  const supabase = await createClient()
+  const access = await requireAdmin()
+  if ('error' in access) return { error: access.error }
+  const { supabase } = access
   const { error } = await supabase
     .from('products')
     .update({ active, updated_at: new Date().toISOString() })
@@ -100,7 +100,9 @@ export async function toggleActivo(id: string, active: boolean) {
 
 // ── Toggle destacado ────────────────────────────────────────
 export async function toggleDestacado(id: string, featured: boolean) {
-  const supabase = await createClient()
+  const access = await requireAdmin()
+  if ('error' in access) return { error: access.error }
+  const { supabase } = access
   const { error } = await supabase
     .from('products')
     .update({ featured, updated_at: new Date().toISOString() })
@@ -113,7 +115,9 @@ export async function toggleDestacado(id: string, featured: boolean) {
 
 // ── Borrar producto (solo si no tiene pedidos) ──────────────
 export async function borrarProducto(id: string) {
-  const supabase = await createClient()
+  const access = await requireAdmin()
+  if ('error' in access) return { error: access.error }
+  const { supabase } = access
 
   // Cuando implementes pedidos, aquí irá la comprobación
   // const { count } = await supabase.from('order_items').select('*', { count: 'exact' }).eq('product_id', id)
@@ -128,7 +132,9 @@ export async function borrarProducto(id: string) {
 
 // ── Actualizar estado de pedido ─────────────────────────────
 export async function actualizarEstadoPedido(id: string, status: string) {
-  const supabase = await createClient()
+  const access = await requireAdmin()
+  if ('error' in access) return { error: access.error }
+  const { supabase } = access
 
   const { data: order } = await supabase
     .from('orders')
@@ -166,18 +172,9 @@ export async function actualizarEstadoPedido(id: string, status: string) {
 }
 
 export async function cambiarRolUsuario(userId: string, nuevoRol: 'admin' | 'user') {
-  // Verificar que quien llama es admin
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'No autenticado' }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
-
-  if (profile?.role !== 'admin') return { error: 'No autorizado' }
+  const access = await requireAdmin()
+  if ('error' in access) return { error: access.error }
+  const { user } = access
 
   // No permitir que el admin se quite su propio rol
   if (userId === user.id) return { error: 'No puedes cambiar tu propio rol' }

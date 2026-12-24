@@ -2,41 +2,32 @@
 // PATCH — editar foto | DELETE — eliminar foto (solo admin)
 
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
+import { requireAdmin } from '@/lib/supabase/requireAdmin'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createServerClient } from '@supabase/ssr'
 
 export const dynamic = 'force-dynamic'
-
-async function verifyAdmin() {
-  const cookieStore = await cookies()
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll: () => cookieStore.getAll() } }
-  )
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-
-  const adminSupabase = createAdminClient()
-  const { data: profile } = await adminSupabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
-
-  return profile?.role === 'admin' ? user : null
-}
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = await verifyAdmin()
-  if (!user) return NextResponse.json({ error: 'Sin permisos' }, { status: 403 })
+  const access = await requireAdmin()
+  if ('error' in access) return NextResponse.json({ error: access.error }, { status: access.error === 'No autenticado' ? 401 : 403 })
 
   const { id } = await params
-  const body = await request.json()
+  let body: unknown
+  try { body = await request.json() } catch {
+    return NextResponse.json({ error: 'JSON inválido' }, { status: 400 })
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 })
+  }
+  const entries = Object.entries(body)
+  if (entries.length === 0 || entries.some(([key, value]) =>
+    !['visible', 'featured'].includes(key) || typeof value !== 'boolean'
+  )) {
+    return NextResponse.json({ error: 'Campos inválidos' }, { status: 400 })
+  }
 
   const adminSupabase = createAdminClient()
   const { data, error } = await adminSupabase
@@ -54,8 +45,8 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = await verifyAdmin()
-  if (!user) return NextResponse.json({ error: 'Sin permisos' }, { status: 403 })
+  const access = await requireAdmin()
+  if ('error' in access) return NextResponse.json({ error: access.error }, { status: access.error === 'No autenticado' ? 401 : 403 })
 
   const { id } = await params
   const adminSupabase = createAdminClient()
