@@ -2,6 +2,8 @@
 
 import { borrarProducto, toggleActivo, toggleDestacado } from '@/actions/admin'
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { productListUrl, readProductListState } from '@/lib/admin/productListUrl'
 
 import Image from 'next/image'
 import Link from 'next/link'
@@ -15,60 +17,75 @@ interface Props {
 export default function ProductosTable({ products, locale }: Props) {
     const tableRef = useRef<HTMLDivElement>(null)
     const [loading, setLoading] = useState<string | null>(null)
+    const busy = useRef(new Set<string>())
+    const [message, setMessage] = useState<string | null>(null)
+    useEffect(() => {
+        const saved = sessionStorage.getItem('product-save-success')
+        if (saved) { setMessage(saved); sessionStorage.removeItem('product-save-success') }
+    }, [])
     const [lista, setLista] = useState(products)
-    const [search, setSearch] = useState('')
-    const [filterCategory, setFilterCategory] = useState('')
-    const [page, setPage] = useState(1)
+    const searchParams = useSearchParams()
+    const { search, category: filterCategory, page: requestedPage } = readProductListState(new URLSearchParams(searchParams.toString()))
+    function updateUrl(changes: Parameters<typeof productListUrl>[1], mode: 'push' | 'replace' = 'replace') {
+        const next = productListUrl(window.location.href, changes)
+        window.history[mode === 'push' ? 'pushState' : 'replaceState'](null, '', next)
+    }
     const PER_PAGE = 8
     const [pendingScroll, setPendingScroll] = useState(false)
 
 
-    const categoryOptions = Array.from(
-        new Set(products.map(p => p.category?.name).filter(Boolean))
-    ) as string[]
+    const categoryOptions = Array.from(new Map(
+        products.filter(p => p.category?.slug).map(p => [p.category!.slug, p.category!.name])
+    ), ([slug, name]) => ({ slug, name }))
 
     const filtered = lista.filter(p => {
         const matchSearch = p.name.toLowerCase().includes(search.toLowerCase()) ||
             p.slug.toLowerCase().includes(search.toLowerCase())
-        const matchCategory = filterCategory ? p.category?.name === filterCategory : true
+        const matchCategory = filterCategory ? p.category?.slug === filterCategory : true
         return matchSearch && matchCategory
     })
 
     const totalPages = Math.ceil(filtered.length / PER_PAGE)
+    const page = Math.min(requestedPage, Math.max(1, totalPages))
+    useEffect(() => {
+        if (page !== requestedPage) window.history.replaceState(null, '', productListUrl(window.location.href, { page }))
+    }, [page, requestedPage])
     const paginated = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE)
 
-    async function handleToggleActivo(id: string, current: boolean) {
-        setLoading(id + '-activo')
-        const result = await toggleActivo(id, !current)
-        if (result.error) {
-            alert(result.error)
-        } else {
-            setLista(prev => prev.map(p => p.id === id ? { ...p, active: !current } : p))
+    async function changeProductFlag(id: string, field: 'active' | 'featured', current: boolean) {
+        if (busy.current.has(id)) return
+        busy.current.add(id)
+        setLoading(id + '-' + field)
+        setMessage(null)
+        try {
+            const result = field === 'active' ? await toggleActivo(id, !current) : await toggleDestacado(id, !current)
+            if (result.error) { setMessage(result.error); return }
+            const saved = field === 'active' ? ('active' in result ? result.active : current) : ('featured' in result ? result.featured : current)
+            setLista(prev => prev.map(p => p.id === id ? { ...p, [field]: saved } : p))
+        } catch {
+            setMessage('No se pudo guardar el cambio. Inténtalo de nuevo.')
+        } finally {
+            busy.current.delete(id)
+            setLoading(null)
         }
-        setLoading(null)
-    }
-
-    async function handleToggleDestacado(id: string, current: boolean) {
-        setLoading(id + '-destacado')
-        await toggleDestacado(id, !current)
-        setLista(prev => prev.map(p => p.id === id ? { ...p, featured: !current } : p))
-        setLoading(null)
     }
 
     async function handleBorrar(id: string, name: string) {
-        if (!confirm(`¿Borrar "${name}"? Esta acción no se puede deshacer.`)) return
+        if (busy.current.has(id) || !confirm(`¿Borrar "${name}"? Esta acción no se puede deshacer.`)) return
+        busy.current.add(id)
         setLoading(id + '-borrar')
-        const result = await borrarProducto(id)
-        if (result.error) {
-            alert(result.error)
-        } else {
-            setLista(prev => prev.filter(p => p.id !== id))
-        }
-        setLoading(null)
+        setMessage(null)
+        try {
+            const result = await borrarProducto(id)
+            if (result.error) setMessage(result.error)
+            else setLista(prev => prev.filter(p => p.id !== id))
+        } catch { setMessage('No se pudo borrar el producto. Inténtalo de nuevo.') }
+        finally { busy.current.delete(id); setLoading(null) }
     }
 
     function changePage(newPage: number) {
-        setPage(newPage)
+        if (newPage === page) return
+        updateUrl({ page: newPage }, 'push')
         setPendingScroll(true)
     }
 
@@ -82,41 +99,31 @@ useEffect(() => {
   }
 }, [pendingScroll])
 
-    if (lista.length === 0) {
-        return (
-            <div className="text-center py-20 text-[#2c1810]/40">
-                No hay productos todavía.{' '}
-                <Link href={`/${locale}/admin/productos/nuevo`} className="text-[#004317] underline">
-                    Crea el primero
-                </Link>
-            </div>
-        )
-    }
-
     return (
         <div ref={tableRef}>
+            {message && <p role="status" className="mb-4 text-sm text-[#2c1810] border border-[#c0c9bc] bg-white p-3">{message}</p>}
             {/* ── FILTROS ── */}
             <div className="flex flex-col sm:flex-row gap-3 mb-6">
                 <input
                     type="text"
                     placeholder="Buscar por nombre o slug..."
                     value={search}
-                    onChange={e => { setSearch(e.target.value); setPage(1) }}
+                    onChange={e => updateUrl({ search: e.target.value, page: 1 })}
                     className="input-base flex-1"
                 />
                 <select
                     value={filterCategory}
-                    onChange={e => { setFilterCategory(e.target.value); setPage(1) }}
+                    onChange={e => updateUrl({ category: e.target.value, page: 1 })}
                     className="input-base sm:w-48"
                 >
                     <option value="">Todas las categorías</option>
                     {categoryOptions.map(cat => (
-                        <option key={cat} value={cat}>{cat}</option>
+                        <option key={cat.slug} value={cat.slug}>{cat.name}</option>
                     ))}
                 </select>
                 {(search || filterCategory) && (
                     <button
-                        onClick={() => { setSearch(''); setFilterCategory(''); setPage(1) }}
+                        onClick={() => updateUrl({ search: '', category: '', page: 1 })}
                         className="btn-outline px-4 text-sm"
                     >
                         Limpiar
@@ -124,11 +131,15 @@ useEffect(() => {
                 )}
             </div>
 
-            {/* Contador */}
-            <p className="text-xs text-[#2c1810]/40 mb-4">
-                {filtered.length} producto{filtered.length !== 1 ? 's' : ''}
-                {(search || filterCategory) ? ' encontrados' : ' en total'}
-            </p>
+            {filtered.length === 0 && (
+                <div className="text-center py-20 text-[#2c1810]/40">
+                    {lista.length === 0 ? <>
+                        No hay productos todavía.{' '}
+                        <Link href={`/${locale}/admin/productos/nuevo`} className="text-[#004317] underline">Crea el primero</Link>
+                    </> : 'No hay productos que coincidan con los filtros.'}
+                </div>
+            )}
+            {filtered.length > 0 && <>
             {/* ── VISTA MÓVIL (tarjetas) ── */}
             <div className="md:hidden space-y-3">
                 {paginated.map(product => (
@@ -153,13 +164,13 @@ useEffect(() => {
                             </div>
                             <div className="flex items-center gap-2 flex-shrink-0">
                                 <button
-                                    onClick={() => handleToggleDestacado(product.id, product.featured)}
-                                    disabled={loading === product.id + '-destacado'}
+                                    onClick={() => changeProductFlag(product.id, 'featured', product.featured)}
+                                    disabled={loading !== null || busy.current.has(product.id) || loading === product.id + '-destacado'}
                                     className={`text-lg ${product.featured ? 'opacity-100' : 'opacity-20'}`}
                                 >⭐</button>
                                 <button
-                                    onClick={() => handleToggleActivo(product.id, product.active)}
-                                    disabled={loading === product.id + '-activo'}
+                                    onClick={() => changeProductFlag(product.id, 'active', product.active)}
+                                    disabled={loading !== null || busy.current.has(product.id) || loading === product.id + '-activo'}
                                     className={`w-9 h-5 rounded-full transition-colors relative flex-shrink-0 ${product.active ? 'bg-[#004317]' : 'bg-[#2c1810]/20'
                                         }`}
                                 >
@@ -196,7 +207,7 @@ useEffect(() => {
                                 </Link>
                                 <button
                                     onClick={() => handleBorrar(product.id, product.name)}
-                                    disabled={loading === product.id + '-borrar'}
+                                    disabled={loading !== null || busy.current.has(product.id) || loading === product.id + '-borrar'}
                                     className="text-xs text-red-600 border border-red-200 px-3 py-1.5 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
                                 >
                                     Borrar
@@ -265,8 +276,8 @@ useEffect(() => {
                                 </td>
                                 <td className="py-3 pr-4">
                                     <button
-                                        onClick={() => handleToggleActivo(product.id, product.active)}
-                                        disabled={loading === product.id + '-activo'}
+                                        onClick={() => changeProductFlag(product.id, 'active', product.active)}
+                                        disabled={loading !== null || busy.current.has(product.id) || loading === product.id + '-activo'}
                                         className={`w-9 h-5 rounded-full transition-colors relative flex-shrink-0 ${product.active ? 'bg-[#004317]' : 'bg-[#2c1810]/20'
                                             }`}
                                     >
@@ -276,8 +287,8 @@ useEffect(() => {
                                 </td>
                                 <td className="py-3 pr-4">
                                     <button
-                                        onClick={() => handleToggleDestacado(product.id, product.featured)}
-                                        disabled={loading === product.id + '-destacado'}
+                                        onClick={() => changeProductFlag(product.id, 'featured', product.featured)}
+                                        disabled={loading !== null || busy.current.has(product.id) || loading === product.id + '-destacado'}
                                         className={`text-lg transition-opacity ${product.featured ? 'opacity-100' : 'opacity-20 hover:opacity-50'
                                             }`}
                                     >⭐</button>
@@ -292,7 +303,7 @@ useEffect(() => {
                                         </Link>
                                         <button
                                             onClick={() => handleBorrar(product.id, product.name)}
-                                            disabled={loading === product.id + '-borrar'}
+                                            disabled={loading !== null || busy.current.has(product.id) || loading === product.id + '-borrar'}
                                             className="text-xs text-red-600 border border-red-200 px-3 py-1 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
                                         >
                                             Borrar
@@ -304,9 +315,13 @@ useEffect(() => {
                     </tbody>
                 </table>
             </div>
-            {/* ── PAGINACIÓN ── */}
-            {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 mt-8">
+            </>}
+            {/* ── RESULTADOS Y PAGINACIÓN ── */}
+            <div className="mt-8 border-t border-[#2c1810]/10 pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <p className="text-xs text-[#2c1810]/50" role="status">
+                    Mostrando {filtered.length === 0 ? 0 : (page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, filtered.length)} de {filtered.length} productos
+                </p>
+                {totalPages > 1 && <div className="flex items-center justify-center gap-2">
                     <button
                         onClick={() => changePage(Math.max(1, page - 1))}
                         disabled={page === 1}
@@ -337,8 +352,8 @@ useEffect(() => {
                     >
                         Siguiente →
                     </button>
-                </div>
-            )}
+                </div>}
+            </div>
         </div>
     )
 }

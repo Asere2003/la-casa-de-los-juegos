@@ -45,11 +45,18 @@ describe('administrative actions', () => {
     expect(remove).not.toHaveBeenCalled()
   })
 
+  it.each([true, false])('allows an admin to set featured=%s', async featured => {
+    getUser.mockResolvedValue({ data: { user: { id: 'admin' } }, error: null })
+    single.mockResolvedValue({ data: { role: 'admin' }, error: null })
+    update.mockReturnValue({ eq: vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: { featured }, error: null }) }) }) })
+    expect(await toggleDestacado('p1', featured)).toEqual({ success: true, featured })
+  })
+
   it.each([true, false])('allows an admin to set active=%s', async active => {
     getUser.mockResolvedValue({ data: { user: { id: 'admin' } }, error: null })
     single.mockResolvedValue({ data: { role: 'admin' }, error: null })
-    update.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) })
-    expect(await toggleActivo('p1', active)).toEqual({ success: true })
+    update.mockReturnValue({ eq: vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: { active }, error: null }) }) }) })
+    expect(await toggleActivo('p1', active)).toEqual({ success: true, active })
     expect(serviceFrom).toHaveBeenCalledWith('profiles')
     expect(serviceFrom).toHaveBeenCalledWith('products')
     expect(from).not.toHaveBeenCalled()

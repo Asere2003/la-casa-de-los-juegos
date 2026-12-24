@@ -2,7 +2,8 @@
 
 import type { Category, Product } from '@/types'
 import { crearProducto, editarProducto } from '@/actions/admin'
-import { useState, useTransition } from 'react'
+import { useEffect, useMemo, useState, useTransition } from 'react'
+import { validateProduct, type ProductErrors, type ProductField } from '@/lib/admin/validateProduct'
 
 import ImageUploader from '@/components/admin/ImageUploader'
 import { useRouter } from 'next/navigation'
@@ -45,6 +46,35 @@ export default function ProductoForm({ product, categories, locale }: Props) {
     const router = useRouter()
     const [isPending, startTransition] = useTransition()
     const [error, setError] = useState<string | null>(null)
+    const [fieldErrors, setFieldErrors] = useState<ProductErrors>({})
+    const [dirty, setDirty] = useState(false)
+    const legacyErrors = useMemo(() => {
+        if (!product) return {}
+        const initial = new FormData()
+        for (const [key, value] of Object.entries({
+            name: product.name, slug: product.slug, sku: product.sku ?? '',
+            price: product.price, compare_price: product.compare_price ?? '', stock: product.stock,
+            min_players: product.min_players ?? '', max_players: product.max_players ?? '',
+            min_age: product.min_age ?? '', duration_min: product.duration_min ?? '',
+            category_id: product.category_id ?? '', images: JSON.stringify(product.images ?? []),
+        })) initial.set(key, String(value))
+        return validateProduct(initial).errors
+    }, [product])
+    useEffect(() => {
+        const warn = (event: BeforeUnloadEvent) => { if (dirty) { event.preventDefault(); event.returnValue = '' } }
+        const warnLink = (event: MouseEvent) => {
+            if (!dirty || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            const link = (event.target as Element).closest('a[href]') as HTMLAnchorElement | null
+            if (link && link.origin === window.location.origin && link.pathname !== window.location.pathname && !confirm('Hay cambios sin guardar. ¿Salir del formulario?')) {
+                event.preventDefault()
+                event.stopPropagation()
+            }
+        }
+        window.addEventListener('beforeunload', warn)
+        document.addEventListener('click', warnLink, true)
+        return () => { window.removeEventListener('beforeunload', warn); document.removeEventListener('click', warnLink, true) }
+    }, [dirty])
+    const fieldError = (field: ProductField) => fieldErrors[field] ? <p role="alert" className="text-xs text-red-700 mt-1">{fieldErrors[field]}</p> : null
 
     // Campos del formulario
     const [name, setName] = useState(product?.name ?? '')
@@ -64,8 +94,15 @@ export default function ProductoForm({ product, categories, locale }: Props) {
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault()
         setError(null)
+        setFieldErrors({})
 
         const formData = new FormData(e.currentTarget)
+        const local = validateProduct(formData, product)
+        if (Object.keys(local.errors).length) {
+            setError('Revisa los campos indicados.')
+            setFieldErrors(local.errors)
+            return
+        }
 
         startTransition(async () => {
             const result = product
@@ -74,19 +111,29 @@ export default function ProductoForm({ product, categories, locale }: Props) {
 
             if (result.error) {
                 setError(result.error)
+                if ('fieldErrors' in result) setFieldErrors(result.fieldErrors ?? {})
             } else {
+                setDirty(false)
+                sessionStorage.setItem('product-save-success', product ? 'Producto actualizado correctamente.' : 'Producto creado correctamente.')
                 router.push(`/${locale}/admin/productos`)
             }
         })
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-8 max-w-4xl">
+        <form noValidate onChange={() => setDirty(true)} onSubmit={handleSubmit} className="space-y-8 max-w-4xl">
 
             {error && (
                 <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">
                     {error}
                 </div>
+            )}
+            {Object.keys(legacyErrors).length > 0 && (
+                <p role="status" className="text-sm text-[#805533] border border-[#c0c9bc] bg-white px-4 py-3">
+                    Este producto contiene datos anteriores que no cumplen las validaciones actuales.
+                    {legacyErrors.compare_price && ' El precio tachado es igual o inferior al actual.'}
+                    {' '}Puedes guardar otros cambios sin modificar esos datos. Si cambias un campo afectado, tendrás que corregirlo o, en el caso del precio tachado, eliminarlo.
+                </p>
             )}
 
             {/* ── INFORMACIÓN BÁSICA ── */}
@@ -106,6 +153,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                             className="input-base w-full"
                             placeholder="Catan, Azul, Ticket to Ride..."
                         />
+                        {fieldError('name')}
                     </div>
 
                     <div>
@@ -142,6 +190,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                             className="input-base w-full font-mono text-sm"
                             placeholder="catan, azul, ticket-to-ride..."
                         />
+                        {fieldError('slug')}
                         <p className="text-xs text-[#2c1810]/40 mt-1">
                             Se genera automáticamente. Puedes editarlo manualmente.
                         </p>
@@ -214,6 +263,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                             className="input-base w-full"
                             placeholder="29.99"
                         />
+                        {fieldError('price')}
                     </div>
 
                     <div>
@@ -229,6 +279,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                             className="input-base w-full"
                             placeholder="39.99"
                         />
+                        {fieldError('compare_price')}
                     </div>
 
                     <div>
@@ -243,6 +294,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                             required
                             className="input-base w-full"
                         />
+                        {fieldError('stock')}
                     </div>
                 </div>
             </section>
@@ -272,6 +324,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                                 <option key={cat.id} value={cat.id}>{cat.name}</option>
                             ))}
                         </select>
+                        {fieldError('category_id')}
                     </div>
 
                     <div>
@@ -285,6 +338,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                             className="input-base w-full font-mono text-sm"
                             placeholder="Selecciona una categoría"
                         />
+                        {fieldError('sku')}
                         <p className="text-xs text-[#2c1810]/40 mt-1">
                             Se genera automáticamente. Puedes editarlo.
                         </p>
@@ -343,6 +397,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                             defaultValue={product?.min_players ?? ''}
                             className="input-base w-full"
                         />
+                        {fieldError('min_players')}
                     </div>
 
                     <div>
@@ -356,6 +411,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                             defaultValue={product?.max_players ?? ''}
                             className="input-base w-full"
                         />
+                        {fieldError('max_players')}
                     </div>
 
                     <div>
@@ -370,6 +426,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                             className="input-base w-full"
                             placeholder="8"
                         />
+                        {fieldError('min_age')}
                     </div>
 
                     <div>
@@ -384,6 +441,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                             className="input-base w-full"
                             placeholder="60"
                         />
+                        {fieldError('duration_min')}
                     </div>
 
                     <div className="md:col-span-2">
@@ -416,7 +474,8 @@ export default function ProductoForm({ product, categories, locale }: Props) {
             {/* ── IMÁGENES ── */}
             <section>
             <p className="section-label mb-4">Imágenes</p>
-            <ImageUploader images={images} onChange={setImages} />
+            <ImageUploader images={images} onChange={next => { setImages(next); setDirty(true) }} />
+            {fieldError('images')}
             <input type="hidden" name="images" value={JSON.stringify(images)} />
             </section>
 
@@ -465,7 +524,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                 </button>
                 <button
                     type="button"
-                    onClick={() => router.push(`/${locale}/admin/productos`)}
+                    onClick={() => { if (!dirty || confirm('Hay cambios sin guardar. ¿Salir del formulario?')) router.push(`/${locale}/admin/productos`) }}
                     className="btn-outline px-6 py-2.5"
                 >
                     Cancelar
