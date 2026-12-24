@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { getUser, single, from, insert, update, remove, eq } = vi.hoisted(() => ({
-  getUser: vi.fn(), single: vi.fn(), from: vi.fn(), insert: vi.fn(),
+const { getUser, single, from, serviceFrom, insert, update, remove, eq } = vi.hoisted(() => ({
+  getUser: vi.fn(), single: vi.fn(), from: vi.fn(), serviceFrom: vi.fn(), insert: vi.fn(),
   update: vi.fn(), remove: vi.fn(), eq: vi.fn(),
 }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({
   auth: { getUser }, from,
 }) }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: serviceFrom }) }))
 
 import { crearProducto, editarProducto, toggleActivo, toggleDestacado, borrarProducto, actualizarEstadoPedido, cambiarRolUsuario } from '../admin'
 
@@ -23,7 +24,8 @@ describe('administrative actions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     eq.mockReturnValue({ single })
-    from.mockReturnValue({ select: () => ({ eq }), insert, update, delete: remove })
+    serviceFrom.mockReturnValue({ select: () => ({ eq }), insert, update, delete: remove })
+    from.mockReturnValue({ insert, update, delete: remove })
   })
 
   it('rejects anonymous calls before any database mutation', async () => {
@@ -36,17 +38,21 @@ describe('administrative actions', () => {
     getUser.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null })
     single.mockResolvedValue({ data: { role: 'user' }, error: null })
     for (const operation of operations) expect(await operation()).toEqual({ error: 'No autorizado' })
-    expect(from).toHaveBeenCalledTimes(operations.length)
+    expect(serviceFrom).toHaveBeenCalledTimes(operations.length)
+    expect(from).not.toHaveBeenCalled()
     expect(insert).not.toHaveBeenCalled()
     expect(update).not.toHaveBeenCalled()
     expect(remove).not.toHaveBeenCalled()
   })
 
-  it('allows an admin to reach a product update', async () => {
+  it.each([true, false])('allows an admin to set active=%s', async active => {
     getUser.mockResolvedValue({ data: { user: { id: 'admin' } }, error: null })
     single.mockResolvedValue({ data: { role: 'admin' }, error: null })
     update.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) })
-    expect(await toggleActivo('p1', true)).toEqual({ success: true })
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ active: true }))
+    expect(await toggleActivo('p1', active)).toEqual({ success: true })
+    expect(serviceFrom).toHaveBeenCalledWith('profiles')
+    expect(serviceFrom).toHaveBeenCalledWith('products')
+    expect(from).not.toHaveBeenCalled()
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ active }))
   })
 })

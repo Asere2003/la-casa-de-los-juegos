@@ -1,6 +1,7 @@
 'use server'
 
 import { requireAdmin } from '@/lib/supabase/requireAdmin'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 
@@ -8,7 +9,7 @@ import { revalidatePath } from 'next/cache'
 export async function crearProducto(formData: FormData) {
   const access = await requireAdmin()
   if ('error' in access) return { error: access.error }
-  const { supabase } = access
+  const supabase = createAdminClient()
 
   const data = {
     name: formData.get('name') as string,
@@ -47,7 +48,7 @@ export async function crearProducto(formData: FormData) {
 export async function editarProducto(id: string, formData: FormData) {
   const access = await requireAdmin()
   if ('error' in access) return { error: access.error }
-  const { supabase } = access
+  const supabase = createAdminClient()
 
   const data = {
     name: formData.get('name') as string,
@@ -87,7 +88,7 @@ export async function editarProducto(id: string, formData: FormData) {
 export async function toggleActivo(id: string, active: boolean) {
   const access = await requireAdmin()
   if ('error' in access) return { error: access.error }
-  const { supabase } = access
+  const supabase = createAdminClient()
   const { error } = await supabase
     .from('products')
     .update({ active, updated_at: new Date().toISOString() })
@@ -102,7 +103,7 @@ export async function toggleActivo(id: string, active: boolean) {
 export async function toggleDestacado(id: string, featured: boolean) {
   const access = await requireAdmin()
   if ('error' in access) return { error: access.error }
-  const { supabase } = access
+  const supabase = createAdminClient()
   const { error } = await supabase
     .from('products')
     .update({ featured, updated_at: new Date().toISOString() })
@@ -117,7 +118,7 @@ export async function toggleDestacado(id: string, featured: boolean) {
 export async function borrarProducto(id: string) {
   const access = await requireAdmin()
   if ('error' in access) return { error: access.error }
-  const { supabase } = access
+  const supabase = createAdminClient()
 
   // Cuando implementes pedidos, aquí irá la comprobación
   // const { count } = await supabase.from('order_items').select('*', { count: 'exact' }).eq('product_id', id)

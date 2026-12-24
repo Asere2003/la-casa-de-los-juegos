@@ -39,8 +39,12 @@ export default function ProductosTable({ products, locale }: Props) {
 
     async function handleToggleActivo(id: string, current: boolean) {
         setLoading(id + '-activo')
-        await toggleActivo(id, !current)
-        setLista(prev => prev.map(p => p.id === id ? { ...p, active: !current } : p))
+        const result = await toggleActivo(id, !current)
+        if (result.error) {
+            alert(result.error)
+        } else {
+            setLista(prev => prev.map(p => p.id === id ? { ...p, active: !current } : p))
+        }
         setLoading(null)
     }
 
