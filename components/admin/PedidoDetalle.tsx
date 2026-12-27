@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
+import { ORDER_STATUS_FLOW } from '@/lib/admin/orderStatus'
 
 import Image from 'next/image'
 import type { Order } from '@/types/orders'
@@ -22,46 +23,42 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   cancelled: { label: 'Cancelado', color: 'bg-red-100 text-red-700' },
 }
 
-const STATUS_FLOW: Record<string, string[]> = {
-  pending: ['paid', 'cancelled'],
-  paid: ['processing', 'cancelled'],
-  processing: ['shipped', 'cancelled'],
-  shipped: ['delivered'],
-  delivered: ['return_requested'],
-  return_requested: ['returned', 'delivered'],
-  returned: [],
-  cancelled: [],
-}
-
 export default function PedidoDetalle({ order, locale }: Props) {
-  console.log('order subtotal:', order.subtotal, typeof order.subtotal)
   const [status, setStatus] = useState(order.status)
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const busy = useRef(false)
 
   const currentStatus = STATUS_LABELS[status] ?? { label: status, color: 'bg-gray-100 text-gray-700' }
-  const nextStatuses = STATUS_FLOW[status] ?? []
+  const nextStatuses = ORDER_STATUS_FLOW[status] ?? []
 
   const date = new Date(order.created_at).toLocaleDateString('es-ES', {
     day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
   })
 
   function handleStatusChange(newStatus: string) {
-    if (!confirm(`¿Cambiar estado a "${STATUS_LABELS[newStatus]?.label}"?`)) return
+    if (busy.current || !confirm(`¿Cambiar estado a "${STATUS_LABELS[newStatus]?.label}"?`)) return
+    busy.current = true
     setError(null)
+    setNotice(null)
     startTransition(async () => {
-      const result = await actualizarEstadoPedido(order.id, newStatus)
-      if (result.error) {
-        setError(result.error)
-      } else {
-        setStatus(newStatus)
-      }
+      try {
+        const result = await actualizarEstadoPedido(order.id, newStatus)
+        if (result.error) setError(result.error)
+        else {
+          setStatus(result.status ?? newStatus)
+          setNotice(result.warning ?? 'Estado actualizado correctamente.')
+        }
+      } catch { setError('No se pudo actualizar el estado. Inténtalo de nuevo.') }
+      finally { busy.current = false }
     })
   }
 
   return (
     <div className="space-y-6">
 
+      {notice && <p role="status" className="bg-white border border-[#004317]/20 text-[#004317] px-4 py-3 rounded text-sm">{notice}</p>}
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">
           {error}

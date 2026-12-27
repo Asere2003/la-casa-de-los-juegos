@@ -2,7 +2,7 @@
 
 import type { Category, Product } from '@/types'
 import { crearProducto, editarProducto } from '@/actions/admin'
-import { useEffect, useMemo, useState, useTransition } from 'react'
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { validateProduct, type ProductErrors, type ProductField } from '@/lib/admin/validateProduct'
 
 import ImageUploader from '@/components/admin/ImageUploader'
@@ -45,6 +45,7 @@ function slugify(text: string) {
 export default function ProductoForm({ product, categories, locale }: Props) {
     const router = useRouter()
     const [isPending, startTransition] = useTransition()
+    const submitBusy = useRef(false)
     const [error, setError] = useState<string | null>(null)
     const [fieldErrors, setFieldErrors] = useState<ProductErrors>({})
     const [dirty, setDirty] = useState(false)
@@ -93,6 +94,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault()
+        if (submitBusy.current) return
         setError(null)
         setFieldErrors({})
 
@@ -104,7 +106,9 @@ export default function ProductoForm({ product, categories, locale }: Props) {
             return
         }
 
+        submitBusy.current = true
         startTransition(async () => {
+            try {
             const result = product
                 ? await editarProducto(product.id, formData)
                 : await crearProducto(formData)
@@ -114,9 +118,11 @@ export default function ProductoForm({ product, categories, locale }: Props) {
                 if ('fieldErrors' in result) setFieldErrors(result.fieldErrors ?? {})
             } else {
                 setDirty(false)
-                sessionStorage.setItem('product-save-success', product ? 'Producto actualizado correctamente.' : 'Producto creado correctamente.')
+                sessionStorage.setItem('product-save-success', `${product ? 'Producto actualizado correctamente.' : 'Producto creado correctamente.'}${'warning' in result && result.warning ? ` ${result.warning}` : ''}`)
                 router.push(`/${locale}/admin/productos`)
             }
+            } catch { setError('No se pudo guardar el producto. Inténtalo de nuevo.') }
+            finally { submitBusy.current = false }
         })
     }
 

@@ -3,15 +3,18 @@ import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import PedidoDetalle from '@/components/admin/PedidoDetalle'
 import { createClient } from '@/lib/supabase/server'
+import { orderReturnHref } from '@/lib/admin/orderListUrl'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminPedidoDetallePage({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>
+  searchParams: Promise<{ from?: string }>
 }) {
   const { locale, id } = await params
+  const { from = '' } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(`/${locale}/login`)
@@ -34,7 +37,7 @@ export default async function AdminPedidoDetallePage({
         {/* Cabecera */}
         <div className="mb-8">
           <Link
-            href={`/${locale}/admin/pedidos`}
+            href={orderReturnHref(locale, from)}
             className="text-xs text-[#2c1810]/40 hover:text-[#004317] transition-colors mb-4 inline-flex items-center gap-1"
           >
             ← Volver a pedidos

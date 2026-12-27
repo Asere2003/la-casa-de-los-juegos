@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { orderListUrl, readOrderListState } from '@/lib/admin/orderListUrl'
 
 import Link from 'next/link'
 import type { Order } from '@/types/orders'
@@ -25,9 +27,16 @@ const PER_PAGE = 10
 
 export default function PedidosAdminTable({ orders, locale }: Props) {
   const tableRef = useRef<HTMLDivElement>(null)
-  const [search, setSearch] = useState('')
-  const [filterStatus, setFilterStatus] = useState('')
-  const [page, setPage] = useState(1)
+  const searchParams = useSearchParams()
+  const { search, status: filterStatus, page: requestedPage } = readOrderListState(new URLSearchParams(searchParams.toString()))
+  function updateUrl(changes: Parameters<typeof orderListUrl>[1], mode: 'push' | 'replace' = 'replace') {
+    const next = orderListUrl(window.location.href, changes)
+    window.history[mode === 'push' ? 'pushState' : 'replaceState'](null, '', next)
+  }
+  function detailHref(id: string) {
+    const from = searchParams.toString()
+    return `/${locale}/admin/pedidos/${id}${from ? `?from=${encodeURIComponent(from)}` : ''}`
+  }
   const [pendingScroll, setPendingScroll] = useState(false)
 
   const filtered = orders.filter(o => {
@@ -40,10 +49,15 @@ export default function PedidosAdminTable({ orders, locale }: Props) {
   })
 
   const totalPages = Math.ceil(filtered.length / PER_PAGE)
+  const page = Math.min(requestedPage, Math.max(1, totalPages))
+  useEffect(() => {
+    if (page !== requestedPage) window.history.replaceState(null, '', orderListUrl(window.location.href, { page }))
+  }, [page, requestedPage])
   const paginated = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE)
 
   function changePage(newPage: number) {
-    setPage(newPage)
+    if (newPage === page) return
+    updateUrl({ page: newPage }, 'push')
     setPendingScroll(true)
   }
 
@@ -64,12 +78,12 @@ export default function PedidosAdminTable({ orders, locale }: Props) {
           type="text"
           placeholder="Buscar por nombre, email o nº pedido..."
           value={search}
-          onChange={e => { setSearch(e.target.value); setPage(1) }}
+          onChange={e => updateUrl({ search: e.target.value, page: 1 })}
           className="input-base flex-1"
         />
         <select
           value={filterStatus}
-          onChange={e => { setFilterStatus(e.target.value); setPage(1) }}
+          onChange={e => updateUrl({ status: e.target.value, page: 1 })}
           className="input-base sm:w-48"
         >
           <option value="">Todos los estados</option>
@@ -79,7 +93,7 @@ export default function PedidosAdminTable({ orders, locale }: Props) {
         </select>
         {(search || filterStatus) && (
           <button
-            onClick={() => { setSearch(''); setFilterStatus(''); setPage(1) }}
+            onClick={() => updateUrl({ search: '', status: '', page: 1 })}
             className="btn-outline px-4 text-sm"
           >
             Limpiar
@@ -118,7 +132,7 @@ export default function PedidosAdminTable({ orders, locale }: Props) {
               <div className="flex items-center justify-between mt-3">
                 <span className="font-mono font-bold text-[#004317]">{order.total.toFixed(2)} €</span>
                 <Link
-                  href={`/${locale}/admin/pedidos/${order.id}`}
+                  href={detailHref(order.id)}
                   className="text-xs text-[#004317] border border-[#004317]/30 px-3 py-1.5 rounded hover:bg-[#004317]/5 transition-colors"
                 >
                   Ver detalle
@@ -182,7 +196,7 @@ export default function PedidosAdminTable({ orders, locale }: Props) {
                   </td>
                   <td className="py-3">
                     <Link
-                      href={`/${locale}/admin/pedidos/${order.id}`}
+                      href={detailHref(order.id)}
                       className="text-xs text-[#004317] border border-[#004317]/30 px-3 py-1 rounded hover:bg-[#004317]/5 transition-colors"
                     >
                       Ver detalle

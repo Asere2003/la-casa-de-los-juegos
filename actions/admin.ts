@@ -5,6 +5,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { validateProduct } from '@/lib/admin/validateProduct'
+import { canChangeOrderStatus } from '@/lib/admin/orderStatus'
+import { recordAdminChange } from '@/lib/admin/recordChange'
 
 async function validateProductForSave(supabase: ReturnType<typeof createAdminClient>, formData: FormData, id?: string) {
   let original
@@ -35,7 +37,7 @@ async function validateProductForSave(supabase: ReturnType<typeof createAdminCli
     if (existing) errors[field] = field === 'slug' ? 'Este slug ya está en uso.' : 'Este SKU ya está en uso.'
   }
   if (Object.keys(errors).length) return { error: 'Revisa los campos indicados.', fieldErrors: errors }
-  return { values }
+  return { values, original }
 }
 
 // ── Crear producto ──────────────────────────────────────────
@@ -88,7 +90,7 @@ export async function editarProducto(id: string, formData: FormData) {
 
   const validation = await validateProductForSave(supabase, formData, id)
   if ('error' in validation) return validation
-  const { values } = validation
+  const { values, original } = validation
   const data = {
     name: values.name,
     name_en: formData.get('name_en') as string || null,
@@ -116,11 +118,19 @@ export async function editarProducto(id: string, formData: FormData) {
     updated_at: new Date().toISOString(),
   }
 
-  const { error } = await supabase.from('products').update(data).eq('id', id)
-  if (error) return { error: 'No se pudo guardar el producto. Comprueba los datos e inténtalo de nuevo.' }
+  const { data: saved, error } = await supabase.from('products').update(data).eq('id', id).select('stock').single()
+  if (error || !saved) return { error: 'No se pudo guardar el producto. Comprueba los datos e inténtalo de nuevo.' }
 
+  let warning: string | undefined
+  if (original && Number(original.stock) !== Number(saved.stock)) {
+    const recorded = await recordAdminChange(supabase, {
+      actorId: access.user.id, entityType: 'product', entityId: id, field: 'stock',
+      oldValue: String(original.stock), newValue: String(saved.stock),
+    })
+    if (!recorded) warning = 'Producto guardado, pero el cambio de stock no quedó registrado en auditoría.'
+  }
   revalidatePath('/[locale]/admin/productos', 'page')
-  return { success: true }
+  return { success: true, stock: saved.stock as number, warning }
 }
 
 // ── Toggle activo/inactivo ──────────────────────────────────
@@ -175,41 +185,48 @@ export async function borrarProducto(id: string) {
 export async function actualizarEstadoPedido(id: string, status: string) {
   const access = await requireAdmin()
   if ('error' in access) return { error: access.error }
-  const { supabase } = access
+  const supabase = createAdminClient()
 
-  const { data: order } = await supabase
-    .from('orders')
-    .select('shipping_email, id')
-    .eq('id', id)
-    .single()
-
-  const updateData: Record<string, unknown> = {
-    status,
-    updated_at: new Date().toISOString()
+  const { data: order, error: readError } = await supabase.from('orders')
+    .select('id, status, shipping_email').eq('id', id).maybeSingle()
+  if (readError) return { error: 'No se pudo consultar el pedido.' }
+  if (!order) return { error: 'El pedido ya no existe.' }
+  if (!canChangeOrderStatus(order.status, status)) {
+    return { error: 'El cambio de estado no está permitido desde el estado actual.' }
   }
 
-  if (status === 'delivered') {
-    updateData.delivered_at = new Date().toISOString()
-  }
+  const now = new Date().toISOString()
+  const updateData: Record<string, unknown> = { status, updated_at: now }
+  if (status === 'delivered') updateData.delivered_at = now
 
-  const { error } = await supabase
-    .from('orders')
-    .update(updateData)
-    .eq('id', id)
-
-  if (error) return { error: error.message }
-
-  if (order?.shipping_email) {
-    const { sendEstadoPedido } = await import('@/lib/email/estado-pedido')
-    await sendEstadoPedido({
-      to: order.shipping_email,
-      orderNumber: order.id.slice(0, 8).toUpperCase(),
-      status,
-    })
-  }
+  const { data: saved, error } = await supabase.from('orders')
+    .update(updateData).eq('id', id).eq('status', order.status)
+    .select('status').maybeSingle()
+  if (error) return { error: 'No se pudo actualizar el estado del pedido.' }
+  if (!saved) return { error: 'El pedido cambió mientras lo editabas. Recarga la página.' }
 
   revalidatePath('/[locale]/admin/pedidos', 'page')
-  return { success: true }
+  revalidatePath('/[locale]/admin/pedidos/[id]', 'page')
+
+  let warning: string | undefined
+  const recorded = await recordAdminChange(supabase, {
+    actorId: access.user.id, entityType: 'order', entityId: id, field: 'status',
+    oldValue: order.status, newValue: saved.status,
+  })
+  if (!recorded) warning = 'Estado actualizado, pero el cambio no quedó registrado en auditoría.'
+  if (order.shipping_email) {
+    try {
+      const { sendEstadoPedido } = await import('@/lib/email/estado-pedido')
+      await sendEstadoPedido({
+        to: order.shipping_email,
+        orderNumber: order.id.slice(0, 8).toUpperCase(),
+        status,
+      })
+    } catch {
+      warning = [warning, 'No se pudo enviar el correo; revisa el envío.'].filter(Boolean).join(' ')
+    }
+  }
+  return { success: true, status: saved.status as string, warning }
 }
 
 export async function cambiarRolUsuario(userId: string, nuevoRol: 'admin' | 'user') {
