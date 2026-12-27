@@ -344,6 +344,8 @@
       "status_shipped": "Enviado",
       "status_delivered": "Entregado",
       "status_cancelled": "Cancelado",
+      "status_return_requested": "Devolución solicitada",
+      "status_returned": "Devuelto",
       "problem_with_order": "¿Algún problema con tu pedido?",
       "processing": "Procesando...",
       "request_return": "Solicitar devolución",

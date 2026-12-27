@@ -341,6 +341,8 @@
       "status_shipped": "Enviat",
       "status_delivered": "Entregat",
       "status_cancelled": "Cancel·lat",
+      "status_return_requested": "Devolució sol·licitada",
+      "status_returned": "Retornat",
       "problem_with_order": "Algun problema amb la teva comanda?",
       "processing": "Processant...",
       "request_return": "Sol·licitar devolució",

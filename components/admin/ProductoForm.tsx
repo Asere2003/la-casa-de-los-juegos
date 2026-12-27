@@ -99,6 +99,7 @@ export default function ProductoForm({ product, categories, locale }: Props) {
         setFieldErrors({})
 
         const formData = new FormData(e.currentTarget)
+        if (product) formData.set('expected_updated_at', product.updated_at)
         const local = validateProduct(formData, product)
         if (Object.keys(local.errors).length) {
             setError('Revisa los campos indicados.')

@@ -8,14 +8,25 @@ import { validateProduct } from '@/lib/admin/validateProduct'
 import { canChangeOrderStatus } from '@/lib/admin/orderStatus'
 import { recordAdminChange } from '@/lib/admin/recordChange'
 
+function productWriteError(code?: string) {
+  if (code === '42501') return 'No tienes permiso para modificar productos.'
+  if (code === '55P03' || code === '40P01' || code === '40001') return 'El producto está siendo modificado. Inténtalo de nuevo.'
+  if (code === 'PGRST202') return 'La escritura auditada aún no está disponible en la base de datos.'
+  return 'No se pudo guardar el producto ni registrar la operación. Comprueba los datos e inténtalo de nuevo.'
+}
+
 async function validateProductForSave(supabase: ReturnType<typeof createAdminClient>, formData: FormData, id?: string) {
   let original
   if (id) {
     const { data, error } = await supabase.from('products')
-      .select('name, slug, sku, price, compare_price, stock, min_players, max_players, min_age, duration_min, category_id, images')
+      .select('name, slug, sku, price, compare_price, stock, min_players, max_players, min_age, duration_min, category_id, images, updated_at')
       .eq('id', id).maybeSingle()
     if (error) return { error: 'No se pudo consultar el producto original.' }
     if (!data) return { error: 'El producto ya no existe.' }
+    const expected = formData.get('expected_updated_at')
+    if (expected && String(expected) !== String(data.updated_at)) {
+      return { error: 'El producto cambió mientras lo editabas. Recarga la página.' }
+    }
     original = data
   }
   const { errors, values } = validateProduct(formData, original)
@@ -75,8 +86,10 @@ export async function crearProducto(formData: FormData) {
     active: formData.get('active') === 'true',
   }
 
-  const { error } = await supabase.from('products').insert(data)
-  if (error) return { error: 'No se pudo guardar el producto. Comprueba los datos e inténtalo de nuevo.' }
+  const { data: saved, error } = await access.supabase.rpc('write_product_with_admin_log', {
+    p_product_id: null, p_data: data, p_expected_updated_at: null,
+  })
+  if (error || !saved?.id) return { error: productWriteError(error?.code) }
 
   revalidatePath('/[locale]/admin/productos', 'page')
   return { success: true }
@@ -115,67 +128,71 @@ export async function editarProducto(id: string, formData: FormData) {
     badge: formData.get('badge') as string || null,
     featured: formData.get('featured') === 'true',
     active: formData.get('active') === 'true',
-    updated_at: new Date().toISOString(),
   }
 
-  const { data: saved, error } = await supabase.from('products').update(data).eq('id', id).select('stock').single()
-  if (error || !saved) return { error: 'No se pudo guardar el producto. Comprueba los datos e inténtalo de nuevo.' }
-
-  let warning: string | undefined
-  if (original && Number(original.stock) !== Number(saved.stock)) {
-    const recorded = await recordAdminChange(supabase, {
-      actorId: access.user.id, entityType: 'product', entityId: id, field: 'stock',
-      oldValue: String(original.stock), newValue: String(saved.stock),
-    })
-    if (!recorded) warning = 'Producto guardado, pero el cambio de stock no quedó registrado en auditoría.'
-  }
+  const { data: saved, error } = await access.supabase.rpc('write_product_with_admin_log', {
+    p_product_id: id, p_data: data, p_expected_updated_at: original?.updated_at ?? null,
+  })
+  if (error) return { error: productWriteError(error.code) }
+  if (saved?.status === 'conflict') return { error: 'El producto cambió mientras lo editabas. Recarga la página.' }
+  if (saved?.status === 'not_found') return { error: 'El producto ya no existe.' }
+  if (!saved?.id) return { error: 'No se pudo confirmar el guardado del producto.' }
   revalidatePath('/[locale]/admin/productos', 'page')
-  return { success: true, stock: saved.stock as number, warning }
+  return { success: true, stock: saved.stock as number }
 }
 
 // ── Toggle activo/inactivo ──────────────────────────────────
 export async function toggleActivo(id: string, active: boolean) {
   const access = await requireAdmin()
   if ('error' in access) return { error: access.error }
-  const supabase = createAdminClient()
-  const { data: saved, error } = await supabase
-    .from('products')
-    .update({ active, updated_at: new Date().toISOString() })
-    .eq('id', id).select('active').single()
-
-  if (error || !saved) return { error: 'No se pudo actualizar la visibilidad del producto.' }
+  const { data: saved, error } = await access.supabase.rpc('toggle_product_with_admin_log', {
+    p_product_id: id, p_field: 'active', p_value: active,
+  })
+  if (error) return { error: productWriteError(error.code) }
+  if (saved?.status === 'not_found') return { error: 'El producto ya no existe.' }
+  if (saved?.value !== active) return { error: 'No se pudo confirmar la visibilidad del producto.' }
   revalidatePath('/[locale]/admin/productos', 'page')
-  return { success: true, active: saved.active as boolean }
+  return { success: true, active: saved.value as boolean }
 }
 
 // ── Toggle destacado ────────────────────────────────────────
 export async function toggleDestacado(id: string, featured: boolean) {
   const access = await requireAdmin()
   if ('error' in access) return { error: access.error }
-  const supabase = createAdminClient()
-  const { data: saved, error } = await supabase
-    .from('products')
-    .update({ featured, updated_at: new Date().toISOString() })
-    .eq('id', id).select('featured').single()
-
-  if (error || !saved) return { error: 'No se pudo actualizar el destacado del producto.' }
+  const { data: saved, error } = await access.supabase.rpc('toggle_product_with_admin_log', {
+    p_product_id: id, p_field: 'featured', p_value: featured,
+  })
+  if (error) return { error: productWriteError(error.code) }
+  if (saved?.status === 'not_found') return { error: 'El producto ya no existe.' }
+  if (saved?.value !== featured) return { error: 'No se pudo confirmar el destacado del producto.' }
   revalidatePath('/[locale]/admin/productos', 'page')
-  return { success: true, featured: saved.featured as boolean }
+  return { success: true, featured: saved.value as boolean }
 }
 
 // ── Borrar producto (solo si no tiene pedidos) ──────────────
 export async function borrarProducto(id: string) {
   const access = await requireAdmin()
   if ('error' in access) return { error: access.error }
-  const supabase = createAdminClient()
 
-  const { count, error: historyError } = await supabase.from('order_items')
-    .select('id', { count: 'exact', head: true }).eq('product_id', id)
-  if (historyError) return { error: 'No se pudo comprobar el historial de pedidos. El producto no se ha borrado.' }
-  if (count && count > 0) return { error: 'Este producto tiene pedidos históricos. Desactívalo en lugar de borrarlo.' }
-
-  const { error } = await supabase.from('products').delete().eq('id', id)
-  if (error) return { error: error.message }
+  // La RPC usa el JWT de la sesión, no la clave de servicio ni un actor enviado
+  // por el navegador. La función vuelve a verificar el rol en la base de datos.
+  const { data: result, error } = await access.supabase.rpc('delete_product_with_admin_log', {
+    p_product_id: id,
+  })
+  if (error) {
+    console.error('Error en borrado auditado de producto:', { code: error.code, message: error.message, details: error.details })
+    if (error.code === '42501') return { error: 'No tienes permiso para borrar este producto.' }
+    if (error.code === '55P03' || error.code === '40P01' || error.code === '40001') {
+      return { error: 'El producto está siendo modificado. Inténtalo de nuevo.' }
+    }
+    if (error.code === '23503') return { error: 'Este producto tiene referencias existentes. Desactívalo en lugar de borrarlo.' }
+    if (error.code === 'PGRST202') return { error: 'El borrado auditado aún no está disponible en la base de datos.' }
+    return { error: `No se pudo borrar el producto ni registrar la eliminación (código ${error.code || 'desconocido'}).` }
+  }
+  if (result === 'has_orders') return { error: 'Este producto tiene pedidos históricos. Desactívalo en lugar de borrarlo.' }
+  if (result === 'referenced') return { error: 'Este producto tiene referencias existentes. Desactívalo en lugar de borrarlo.' }
+  if (result === 'not_found') return { error: 'El producto ya no existe.' }
+  if (result !== 'deleted') return { error: 'No se pudo confirmar la eliminación del producto.' }
 
   revalidatePath('/[locale]/admin/productos', 'page')
   return { success: true }
