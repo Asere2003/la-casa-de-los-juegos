@@ -14,6 +14,7 @@ const navItems = [
   { href: '/admin/usuarios', label: 'Usuarios' },
   { href: '/admin/analytics',  label: 'Analytics'  },
   { href: '/admin/galeria',    label: 'Galería'    },
+  { href: '/admin/historial', label: 'Historial de actividad' },
 ]
 
 export default function AdminMobileNav({ locale }: Props) {

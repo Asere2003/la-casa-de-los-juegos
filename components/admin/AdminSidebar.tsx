@@ -71,6 +71,15 @@ const navItems = [
         <polyline points="21 15 16 10 5 21"/>
       </svg>
     )
+  },
+  {
+    href: '/admin/historial',
+    label: 'Historial de actividad',
+    icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M3 4h18M3 10h18M3 16h18M3 22h12" />
+      </svg>
+    )
   }
 ]
 
