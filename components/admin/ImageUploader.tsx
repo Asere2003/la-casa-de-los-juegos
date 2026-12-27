@@ -187,7 +187,7 @@ export default function ImageUploader({ images, onChange }: Props) {
         }`}
       >
         {uploading ? (
-          <div className="text-[#004317] text-sm">Subiendo imagen...</div>
+          <div role="status" className="text-[#004317] text-sm">Subiendo imagen...</div>
         ) : (
           <>
             <p className="text-[#2c1810]/50 text-sm mb-3">

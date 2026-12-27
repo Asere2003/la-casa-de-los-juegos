@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/supabase/requireAdmin'
 import { ACTIVITY_PAGE_SIZE, activityHref, dayAfter, parseActivityFilters, type ActivitySearchParams } from '@/lib/admin/activityFilters'
+import HistoryFilterForm from './HistoryFilterForm'
 
 export const dynamic = 'force-dynamic'
 
@@ -51,15 +52,7 @@ export default async function AdminActivityPage({ params, searchParams }: {
       <p className="text-xs uppercase tracking-widest text-[#c9a84c] font-medium mb-1">Panel de administración</p>
       <h1 className="font-['Noto_Serif'] text-3xl text-[#004317]">Historial de actividad</h1>
     </div>
-    <form method="get" className="flex flex-wrap items-end gap-3 mb-6">
-      <label className="text-xs text-[#2c1810]">Entidad<select name="entity" defaultValue={filters.entity} className="block mt-1 border border-[#c0c9bc] rounded-sm bg-white p-2 text-sm">
-        <option value="">Todas</option><option value="product">Producto</option><option value="order">Pedido</option>
-      </select></label>
-      <label className="text-xs text-[#2c1810]">Desde<input type="date" name="from" defaultValue={filters.from} className="block mt-1 border border-[#c0c9bc] rounded-sm bg-white p-2 text-sm" /></label>
-      <label className="text-xs text-[#2c1810]">Hasta<input type="date" name="to" defaultValue={filters.to} className="block mt-1 border border-[#c0c9bc] rounded-sm bg-white p-2 text-sm" /></label>
-      <button type="submit" className="bg-[#004317] text-white px-4 py-2 text-sm rounded-sm">Filtrar</button>
-      <Link href={`/${locale}/admin/historial`} className="text-sm text-[#004317] px-2 py-2">Limpiar</Link>
-    </form>
+    <HistoryFilterForm key={`${filters.entity}-${filters.from}-${filters.to}`} locale={locale} filters={filters} />
     {error ? <div role="alert" className="bg-white border border-red-200 p-6 text-red-700">No se pudo cargar el historial. Inténtalo de nuevo más tarde.</div>
       : entries.length === 0 ? <div className="bg-white border border-[#c0c9bc]/40 p-8 text-center text-[#717a6f]">No hay registros para estos filtros.</div>
       : <div className="overflow-x-auto bg-white border border-[#c0c9bc]/40 rounded-sm"><table className="w-full text-sm text-left">

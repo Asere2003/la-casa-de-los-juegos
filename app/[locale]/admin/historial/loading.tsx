@@ -1,3 +1,5 @@
+import AdminLoading from '@/components/admin/AdminLoading'
+
 export default function Loading() {
-  return <div role="status" className="bg-white border border-[#c0c9bc]/40 p-8 text-[#717a6f]">Cargando historial de actividad…</div>
+  return <AdminLoading variant="table" label="Cargando historial de actividad" />
 }

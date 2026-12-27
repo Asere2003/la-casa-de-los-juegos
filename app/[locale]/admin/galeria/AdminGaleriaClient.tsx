@@ -32,6 +32,7 @@ export function AdminGaleriaClient({ initialPhotos }: Props) {
   const [filter, setFilter]           = useState<GalleryCategory | 'all'>('all')
   const [deletingId, setDeletingId]   = useState<string | null>(null)
   const [togglingId, setTogglingId]   = useState<string | null>(null)
+  const [featuringId, setFeaturingId] = useState<string | null>(null)
   const [notification, setNotification] = useState<{ msg: string; type: 'ok' | 'err' } | null>(null)
 
   const notify = (msg: string, type: 'ok' | 'err' = 'ok') => {
@@ -66,6 +67,7 @@ export function AdminGaleriaClient({ initialPhotos }: Props) {
   }
 
   const handleToggleFeatured = async (photo: GalleryPhotoAdmin) => {
+    setFeaturingId(photo.id)
     try {
       const res = await fetch(`/api/gallery/${photo.id}`, {
         method: 'PATCH',
@@ -77,6 +79,8 @@ export function AdminGaleriaClient({ initialPhotos }: Props) {
       notify(photo.featured ? 'Quitada de destacadas' : 'Añadida a destacadas ★')
     } catch {
       notify('Error al actualizar', 'err')
+    } finally {
+      setFeaturingId(null)
     }
   }
 
@@ -97,6 +101,7 @@ export function AdminGaleriaClient({ initialPhotos }: Props) {
 
   return (
     <div>
+      {(togglingId || featuringId || deletingId) && <span role="status" className="sr-only">Guardando cambio en la galería</span>}
 
       {/* ── Cabecera ────────────────────────────────────────── */}
       <div className="flex items-start justify-between mb-8 gap-4 flex-wrap">
@@ -212,8 +217,9 @@ export function AdminGaleriaClient({ initialPhotos }: Props) {
 
                   <button
                     onClick={() => handleToggleFeatured(photo)}
+                    disabled={featuringId === photo.id}
                     title={photo.featured ? 'Quitar destacada' : 'Destacar'}
-                    className="font-mono text-[9px] uppercase tracking-wide px-3 py-1.5 border border-[#c0c9bc]/60 text-[#2a170f]/70 hover:border-[#c9a84c] hover:text-[#c9a84c] transition-colors"
+                    className="font-mono text-[9px] uppercase tracking-wide px-3 py-1.5 border border-[#c0c9bc]/60 text-[#2a170f]/70 hover:border-[#c9a84c] hover:text-[#c9a84c] transition-colors disabled:opacity-40"
                     style={{ borderRadius: '2px' }}
                   >
                     {photo.featured ? '★' : '☆'}

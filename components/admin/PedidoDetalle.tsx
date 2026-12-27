@@ -57,6 +57,7 @@ export default function PedidoDetalle({ order, locale }: Props) {
 
   return (
     <div className="space-y-6">
+      {isPending && <span role="status" className="sr-only">Actualizando estado del pedido</span>}
 
       {notice && <p role="status" className="bg-white border border-[#004317]/20 text-[#004317] px-4 py-3 rounded text-sm">{notice}</p>}
       {error && (

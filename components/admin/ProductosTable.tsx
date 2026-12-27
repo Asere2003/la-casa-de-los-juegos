@@ -101,6 +101,7 @@ useEffect(() => {
 
     return (
         <div ref={tableRef}>
+            {loading && <span role="status" className="sr-only">Guardando cambio del producto</span>}
             {message && <p role="status" className="mb-4 text-sm text-[#2c1810] border border-[#c0c9bc] bg-white p-3">{message}</p>}
             {/* ── FILTROS ── */}
             <div className="flex flex-col sm:flex-row gap-3 mb-6">

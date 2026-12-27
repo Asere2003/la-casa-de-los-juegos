@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import AdminLoading from '@/components/admin/AdminLoading'
 
 type TopPage = { path: string; title: string; views: string }
 type Device = { device: string; sessions: string }
@@ -81,17 +82,7 @@ export default function AdminAnalyticsPage() {
         </div>
 
         {/* Loading */}
-        {loading && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="border border-[#004317]/15 rounded p-6 bg-white animate-pulse">
-                <div className="h-4 w-24 bg-[#004317]/10 rounded mb-4" />
-                <div className="h-8 w-32 bg-[#004317]/10 rounded mb-3" />
-                <div className="h-3 w-40 bg-[#2c1810]/10 rounded" />
-              </div>
-            ))}
-          </div>
-        )}
+        {loading && <AdminLoading variant="cards" label="Cargando Analytics" showHeading={false} />}
 
         {/* Error */}
         {!loading && error && (

@@ -234,6 +234,7 @@ function RolButton({ userId, currentRole }: { userId: string; currentRole: strin
 
   return (
     <div className="flex items-center gap-2">
+      {isPending && <span role="status" className="sr-only">Guardando cambio de rol</span>}
       <span className={`text-[10px] font-mono px-2 py-1 rounded ${
         isAdmin ? 'bg-[#004317] text-white' : 'bg-[#c0c9bc]/30 text-[#2c1810]/60'
       }`}>

@@ -127,7 +127,8 @@ export default function ProductoForm({ product, categories, locale }: Props) {
     }
 
     return (
-        <form noValidate onChange={() => setDirty(true)} onSubmit={handleSubmit} className="space-y-8 max-w-4xl">
+        <form noValidate onChange={() => setDirty(true)} onSubmit={handleSubmit} aria-busy={isPending} className="space-y-8 max-w-4xl">
+            {isPending && <span role="status" className="sr-only">Guardando producto</span>}
 
             {error && (
                 <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">

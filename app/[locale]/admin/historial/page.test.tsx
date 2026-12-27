@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
-const { requireAdminMock, createAdminClientMock, redirectMock, fromMock, query } = vi.hoisted(() => {
+const { requireAdminMock, createAdminClientMock, redirectMock, pushMock, fromMock, query } = vi.hoisted(() => {
   const query = {
     order: vi.fn(), range: vi.fn(), eq: vi.fn(), gte: vi.fn(), lt: vi.fn(),
     then: (resolve: (value: unknown) => void) => resolve({ data: [], count: 0, error: null }),
   }
-  return { requireAdminMock: vi.fn(), createAdminClientMock: vi.fn(), redirectMock: vi.fn(), fromMock: vi.fn(), query }
+  return { requireAdminMock: vi.fn(), createAdminClientMock: vi.fn(), redirectMock: vi.fn(), pushMock: vi.fn(), fromMock: vi.fn(), query }
 })
 vi.mock('@/lib/supabase/requireAdmin', () => ({ requireAdmin: requireAdminMock }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: createAdminClientMock }))
-vi.mock('next/navigation', () => ({ redirect: redirectMock }))
+vi.mock('next/navigation', () => ({ redirect: redirectMock, useRouter: () => ({ push: pushMock }) }))
 
 import AdminActivityPage from './page'
 
@@ -37,5 +37,13 @@ describe('historial administrativo', () => {
     expect(query.eq).toHaveBeenCalledWith('entity_type', 'product')
     expect(query.range).toHaveBeenCalledWith(20, 39)
     expect(screen.getByText('No hay registros para estos filtros.')).toBeInTheDocument()
+  })
+
+  it('aplica filtros mediante navegación localizada y vuelve a la primera página', async () => {
+    requireAdminMock.mockResolvedValue({ user: { id: 'admin' } })
+    render(await AdminActivityPage({ params: Promise.resolve({ locale: 'cat' }), searchParams: Promise.resolve({ page: '3' }) }))
+    fireEvent.change(screen.getByLabelText('Entidad'), { target: { value: 'order' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Filtrar' }))
+    expect(pushMock).toHaveBeenCalledWith('/cat/admin/historial?entity=order')
   })
 })
