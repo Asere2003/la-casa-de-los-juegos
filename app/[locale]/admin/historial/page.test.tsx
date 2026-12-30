@@ -77,4 +77,14 @@ describe('historial administrativo', () => {
     expect(screen.getByText('Producto: Juego nuevo')).toBeInTheDocument()
     expect(screen.getByText('Juego inicial · SKU: J-1')).toBeInTheDocument()
   })
+  it('muestra la promoción de un usuario en el historial', async () => {
+    requireAdminMock.mockResolvedValue({ user: { id: 'admin' } })
+    resultMock.mockReturnValue({ count: 1, error: null, data: [
+      { id: 'r1', actor_id: 'admin', entity_type: 'user', entity_id: 'target-user', operation: 'update', field: 'role', old_value: 'user', new_value: 'admin', created_at: '2026-12-01T10:00:00Z' },
+    ] })
+    render(await AdminActivityPage({ params: Promise.resolve({ locale: 'es' }), searchParams: Promise.resolve({ entity: 'user' }) }))
+    expect(screen.getByText('Usuario: target-u')).toBeInTheDocument()
+    expect(screen.getByText('Rol')).toBeInTheDocument()
+    expect(screen.getAllByText('Administrador')).toHaveLength(2)
+  })
 })

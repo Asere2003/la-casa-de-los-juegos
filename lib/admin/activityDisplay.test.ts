@@ -26,4 +26,9 @@ describe('presentación del historial', () => {
     expect(activityValue(deleteEntry, snapshot, {})).toBe('Juego eliminado · SKU: J-42')
     expect(activityValue(deleteEntry, '', {})).toBe('—')
   })
+  it('muestra los roles auditados de forma legible', () => {
+    const entry = { entity_type: 'user', operation: 'update', field: 'role' }
+    expect(activityValue(entry, 'user', {})).toBe('Usuario')
+    expect(activityValue(entry, 'admin', {})).toBe('Administrador')
+  })
 })

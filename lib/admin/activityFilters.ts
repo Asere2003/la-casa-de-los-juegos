@@ -14,7 +14,7 @@ function validDate(value: string | undefined) {
 }
 
 export function parseActivityFilters(params: ActivitySearchParams) {
-  const entity = params.entity === 'product' || params.entity === 'order' ? params.entity : ''
+  const entity = params.entity === 'product' || params.entity === 'order' || params.entity === 'user' ? params.entity : ''
   const from = validDate(params.from)
   const to = validDate(params.to)
   const requestedPage = Number(params.page)

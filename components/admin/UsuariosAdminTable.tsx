@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 
 import { cambiarRolUsuario } from '@/actions/admin'
 
@@ -222,23 +223,43 @@ export default function UsuariosAdminTable({ usuarios }: Props) {
 }
 
 function RolButton({ userId, currentRole }: { userId: string; currentRole: string }) {
+  const router = useRouter()
   const [isPending, startTransition] = useTransition()
-  const isAdmin = currentRole === 'admin'
+  const busy = useRef(false)
+  const [role, setRole] = useState(currentRole)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => setRole(currentRole), [currentRole])
+  const isAdmin = role === 'admin'
 
   function handleToggle() {
+    if (busy.current) return
     if (!confirm(`¿Cambiar rol a ${isAdmin ? 'usuario' : 'admin'}?`)) return
+    busy.current = true
+    setError(null)
     startTransition(async () => {
-      await cambiarRolUsuario(userId, isAdmin ? 'user' : 'admin')
+      try {
+        const result = await cambiarRolUsuario(userId, isAdmin ? 'user' : 'admin', isAdmin ? 'admin' : 'user')
+        if (result.error) setError(result.error)
+        else {
+          setRole(result.role ?? (isAdmin ? 'user' : 'admin'))
+          router.refresh()
+        }
+      } catch {
+        setError('No se pudo cambiar el rol. Inténtalo de nuevo.')
+      } finally {
+        busy.current = false
+      }
     })
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div>
+      <div className="flex items-center gap-2">
       {isPending && <span role="status" className="sr-only">Guardando cambio de rol</span>}
       <span className={`text-[10px] font-mono px-2 py-1 rounded ${
         isAdmin ? 'bg-[#004317] text-white' : 'bg-[#c0c9bc]/30 text-[#2c1810]/60'
       }`}>
-        {currentRole}
+        {role}
       </span>
       <button
         onClick={handleToggle}
@@ -247,6 +268,8 @@ function RolButton({ userId, currentRole }: { userId: string; currentRole: strin
       >
         {isPending ? '...' : isAdmin ? 'Quitar admin' : 'Hacer admin'}
       </button>
+      </div>
+      {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
     </div>
   )
 }

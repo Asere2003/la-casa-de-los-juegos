@@ -16,4 +16,7 @@ describe('filtros del historial', () => {
   it('incluye el último día completo del filtro', () => {
     expect(dayAfter('2026-12-31')).toBe('2027-01-01T00:00:00.000Z')
   })
+  it('admite cambios de rol en el filtro de usuarios', () => {
+    expect(activityHref('es', parseActivityFilters({ entity: 'user' }), 1)).toBe('/es/admin/historial?entity=user')
+  })
 })

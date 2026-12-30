@@ -2,7 +2,6 @@
 
 import { requireAdmin } from '@/lib/supabase/requireAdmin'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { validateProduct } from '@/lib/admin/validateProduct'
 import { canChangeOrderStatus } from '@/lib/admin/orderStatus'
@@ -246,27 +245,31 @@ export async function actualizarEstadoPedido(id: string, status: string) {
   return { success: true, status: saved.status as string, warning }
 }
 
-export async function cambiarRolUsuario(userId: string, nuevoRol: 'admin' | 'user') {
+export async function cambiarRolUsuario(userId: string, nuevoRol: 'admin' | 'user', rolActual: 'admin' | 'user') {
   const access = await requireAdmin()
   if ('error' in access) return { error: access.error }
-  const { user } = access
+  if (!['admin', 'user'].includes(nuevoRol) || !['admin', 'user'].includes(rolActual)) {
+    return { error: 'El rol solicitado no es válido.' }
+  }
+  const { data: result, error } = await access.supabase.rpc('change_user_role_with_admin_log', {
+    p_user_id: userId, p_expected_role: rolActual, p_new_role: nuevoRol,
+  })
+  if (error) {
+    if (error.code === '42501') return { error: 'No tienes permiso para cambiar este rol.' }
+    if (error.code === '55P03' || error.code === '40P01' || error.code === '40001') {
+      return { error: 'Otro cambio de rol está en curso. Inténtalo de nuevo.' }
+    }
+    if (error.code === 'PGRST202') return { error: 'El cambio auditado de roles aún no está disponible en la base de datos.' }
+    console.error('Error en cambio auditado de rol:', { code: error.code, message: error.message })
+    return { error: 'No se pudo cambiar el rol ni registrar la operación.' }
+  }
+  if (result === 'self_demote') return { error: 'No puedes quitarte tu propio rol de administrador.' }
+  if (result === 'last_admin') return { error: 'No se puede quitar el rol al último administrador activo.' }
+  if (result === 'conflict') return { error: 'El rol de este usuario cambió. Actualiza el listado e inténtalo de nuevo.' }
+  if (result === 'not_found') return { error: 'El usuario ya no existe.' }
+  if (result === 'unchanged') return { success: true, role: nuevoRol }
+  if (result !== 'updated') return { error: 'No se pudo confirmar el cambio de rol.' }
 
-  // No permitir que el admin se quite su propio rol
-  if (userId === user.id) return { error: 'No puedes cambiar tu propio rol' }
-
-  // Actualizar con service role
-  const supabaseAdmin = createServiceClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
-
-  const { error } = await supabaseAdmin
-    .from('profiles')
-    .update({ role: nuevoRol })
-    .eq('id', userId)
-
-  if (error) return { error: error.message }
-
-  revalidatePath('/admin/usuarios')
-  return { success: true }
+  revalidatePath('/[locale]/admin/usuarios', 'page')
+  return { success: true, role: nuevoRol }
 }

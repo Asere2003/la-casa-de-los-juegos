@@ -10,7 +10,7 @@ import { activityValue, deletedProductSnapshot } from '@/lib/admin/activityDispl
 export const dynamic = 'force-dynamic'
 
 type LogEntry = {
-  id: string; actor_id: string; entity_type: 'product' | 'order'; entity_id: string
+  id: string; actor_id: string; entity_type: 'product' | 'order' | 'user'; entity_id: string
   operation: string; field: string; old_value: string | null; new_value: string; created_at: string
   product_name: string | null; product_sku: string | null
 }
@@ -39,7 +39,8 @@ export default async function AdminActivityPage({ params, searchParams }: {
   const entries = (data ?? []) as LogEntry[]
   const total = count ?? 0
   const pages = Math.ceil(total / ACTIVITY_PAGE_SIZE)
-  const actorIds = [...new Set(entries.map(entry => entry.actor_id))]
+  const actorIds = [...new Set(entries.flatMap(entry => entry.entity_type === 'user'
+    ? [entry.actor_id, entry.entity_id] : [entry.actor_id]))]
   const productIds = [...new Set(entries.filter(entry => entry.entity_type === 'product').map(entry => entry.entity_id))]
   const orderIds = [...new Set(entries.filter(entry => entry.entity_type === 'order').map(entry => entry.entity_id))]
   const [profiles, products, orders, deletions] = error ? [null, null, null, null] : await Promise.all([
@@ -75,14 +76,14 @@ export default async function AdminActivityPage({ params, searchParams }: {
             ? deletedProductSnapshot(entry.new_value) : null
           const entityName = entry.entity_type === 'product'
             ? entry.product_name || deleted?.name || created?.name || productNames.get(entry.entity_id) || deletedNames.get(entry.entity_id)
-            : orderNames.get(entry.entity_id)
+            : entry.entity_type === 'user' ? actors.get(entry.entity_id) : orderNames.get(entry.entity_id)
           const fallback = entry.entity_type === 'order' ? `#${entry.entity_id.slice(0, 8).toUpperCase()}` : entry.entity_id.slice(0, 8)
           return <tr key={entry.id} className="border-t border-[#c0c9bc]/40 text-[#2c1810]">
             <td className="p-3 whitespace-nowrap"><time dateTime={entry.created_at}>{new Intl.DateTimeFormat(dateLocale, { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Madrid' }).format(new Date(entry.created_at))}</time></td>
             <td className="p-3">{actors.get(entry.actor_id) || entry.actor_id.slice(0, 8)}</td>
-            <td className="p-3">{entry.entity_type === 'product' ? 'Producto' : 'Pedido'}: {entityName || fallback}</td>
+            <td className="p-3">{entry.entity_type === 'product' ? 'Producto' : entry.entity_type === 'user' ? 'Usuario' : 'Pedido'}: {entityName || fallback}</td>
             <td className="p-3">{entry.operation === 'delete' ? 'Eliminación' : entry.operation === 'create' ? 'Creación' : entry.operation === 'update' ? 'Actualización' : entry.operation}</td>
-            <td className="p-3">{entry.field === 'identity' ? 'Producto' : entry.field === 'stock' ? 'Stock' : entry.field === 'status' ? 'Estado' : entry.field}</td>
+            <td className="p-3">{entry.field === 'identity' ? 'Producto' : entry.field === 'stock' ? 'Stock' : entry.field === 'status' ? 'Estado' : entry.field === 'role' ? 'Rol' : entry.field}</td>
             <td className="p-3">{activityValue(entry, entry.old_value, orderLabels)}</td><td className="p-3">{activityValue(entry, entry.new_value, orderLabels)}</td>
           </tr>
         })}</tbody>

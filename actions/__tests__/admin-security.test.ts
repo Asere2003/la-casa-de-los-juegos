@@ -17,7 +17,7 @@ const operations = [
   () => crearProducto(form), () => editarProducto('p1', form),
   () => toggleActivo('p1', true), () => toggleDestacado('p1', true),
   () => borrarProducto('p1'), () => actualizarEstadoPedido('o1', 'paid'),
-  () => cambiarRolUsuario('u2', 'admin'),
+  () => cambiarRolUsuario('u2', 'admin', 'user'),
 ]
 
 describe('administrative actions', () => {

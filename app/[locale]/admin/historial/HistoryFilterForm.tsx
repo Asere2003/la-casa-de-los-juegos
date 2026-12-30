@@ -26,7 +26,7 @@ export default function HistoryFilterForm({ locale, filters }: {
 
   return <form method="get" action={`/${locale}/admin/historial`} onSubmit={handleSubmit} aria-busy={isPending} className="flex flex-wrap items-end gap-3 mb-6">
     <label className="text-xs text-[#2c1810]">Entidad<select name="entity" defaultValue={filters.entity} className="block mt-1 border border-[#c0c9bc] rounded-sm bg-white p-2 text-sm">
-      <option value="">Todas</option><option value="product">Producto</option><option value="order">Pedido</option>
+      <option value="">Todas</option><option value="product">Producto</option><option value="order">Pedido</option><option value="user">Usuario</option>
     </select></label>
     <label className="text-xs text-[#2c1810]">Desde<input type="date" name="from" defaultValue={filters.from} className="block mt-1 border border-[#c0c9bc] rounded-sm bg-white p-2 text-sm" /></label>
     <label className="text-xs text-[#2c1810]">Hasta<input type="date" name="to" defaultValue={filters.to} className="block mt-1 border border-[#c0c9bc] rounded-sm bg-white p-2 text-sm" /></label>
