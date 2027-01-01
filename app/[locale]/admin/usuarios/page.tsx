@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
 import { hasCapability } from '@/lib/admin/rbac'
+import { isActiveAuthUser } from '@/lib/supabase/requireAdmin'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,6 +17,7 @@ export default async function AdminUsuariosPage({
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(`/${locale}/login`)
+  if (!isActiveAuthUser(user)) redirect(`/${locale}`)
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -23,7 +25,7 @@ export default async function AdminUsuariosPage({
     .eq('id', user.id)
     .single()
 
-  if (!hasCapability(profile?.role, 'users.manageRoles')) redirect(`/${locale}`)
+  if (!hasCapability(profile?.role, 'users.view')) redirect(`/${locale}`)
 
   // ← Cliente de servicio que salta RLS
   const supabaseAdmin = createServiceClient(
@@ -81,7 +83,7 @@ export default async function AdminUsuariosPage({
             {usuariosConStats.length} usuarios registrados
           </p>
         </div>
-        <UsuariosAdminTable usuarios={usuariosConStats} />
+        <UsuariosAdminTable usuarios={usuariosConStats} canManageRoles={hasCapability(profile?.role, 'users.manageRoles')} />
       </div>
     </main>
   )

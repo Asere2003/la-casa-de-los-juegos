@@ -3,6 +3,7 @@ import AdminSidebar from '@/components/admin/AdminSidebar'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { hasCapability } from '@/lib/admin/rbac'
+import { isActiveAuthUser } from '@/lib/supabase/requireAdmin'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +20,7 @@ export default async function AdminLayout({
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect(`/${locale}/login`)
+  if (!isActiveAuthUser(user)) redirect(`/${locale}/`)
 
   const { data: profile } = await supabase
     .from('profiles')

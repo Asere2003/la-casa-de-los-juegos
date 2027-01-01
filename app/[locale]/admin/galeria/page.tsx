@@ -8,6 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createServerClient } from '@supabase/ssr'
 import { redirect } from 'next/navigation'
 import { hasCapability } from '@/lib/admin/rbac'
+import { isActiveAuthUser } from '@/lib/supabase/requireAdmin'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,6 +23,7 @@ export default async function AdminGaleriaPage() {
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+  if (!isActiveAuthUser(user)) redirect('/')
 
   const adminSupabase = createAdminClient()
   const { data: profile } = await adminSupabase

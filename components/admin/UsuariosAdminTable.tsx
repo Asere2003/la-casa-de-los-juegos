@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { cambiarRolUsuario } from '@/actions/admin'
+import { isManagedRole, type ManagedRole } from '@/lib/admin/rbac'
 
 interface Usuario {
   id: string
@@ -20,11 +21,12 @@ interface Usuario {
 
 interface Props {
   usuarios: Usuario[]
+  canManageRoles: boolean
 }
 
 const PER_PAGE = 15
 
-export default function UsuariosAdminTable({ usuarios }: Props) {
+export default function UsuariosAdminTable({ usuarios, canManageRoles }: Props) {
   const tableRef = useRef<HTMLDivElement>(null)
   const [search, setSearch] = useState('')
   const [filterRole, setFilterRole] = useState('')
@@ -109,7 +111,7 @@ export default function UsuariosAdminTable({ usuarios }: Props) {
                   {u.id.slice(0, 8).toUpperCase()}
                 </p>
               </div>
-            <RolButton userId={u.id} currentRole={u.role} />
+            <RolButton userId={u.id} currentRole={u.role} canManageRoles={canManageRoles} />
             </div>
             <p className="text-xs text-[#2c1810]/50">
               {u.ciudad ?? '—'}{u.pais ? `, ${u.pais}` : ''}
@@ -173,7 +175,7 @@ export default function UsuariosAdminTable({ usuarios }: Props) {
                   </p>
                 </td>
                 <td className="py-3 pr-4">
-                <RolButton userId={u.id} currentRole={u.role} />
+                <RolButton userId={u.id} currentRole={u.role} canManageRoles={canManageRoles} />
                 </td>
                 <td className="py-3 pr-4">
                   <p className="text-xs text-[#2c1810]/50">
@@ -224,27 +226,28 @@ export default function UsuariosAdminTable({ usuarios }: Props) {
   )
 }
 
-function RolButton({ userId, currentRole }: { userId: string; currentRole: string }) {
+function RolButton({ userId, currentRole, canManageRoles }: {
+  userId: string; currentRole: string; canManageRoles: boolean
+}) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const busy = useRef(false)
   const [role, setRole] = useState(currentRole)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => setRole(currentRole), [currentRole])
-  const isAdmin = role === 'admin'
-  const canToggleLegacyRole = role === 'admin' || role === 'user'
+  const canChangeRole = canManageRoles && isManagedRole(role)
 
-  function handleToggle() {
-    if (busy.current || !canToggleLegacyRole) return
-    if (!confirm(`¿Cambiar rol a ${isAdmin ? 'usuario' : 'admin'}?`)) return
+  function handleChange(nextRole: ManagedRole) {
+    if (busy.current || !canChangeRole || !isManagedRole(nextRole) || nextRole === role) return
+    if (!confirm(`¿Cambiar rol a ${nextRole}?`)) return
     busy.current = true
     setError(null)
     startTransition(async () => {
       try {
-        const result = await cambiarRolUsuario(userId, isAdmin ? 'user' : 'admin', isAdmin ? 'admin' : 'user')
+        const result = await cambiarRolUsuario(userId, nextRole, role as ManagedRole)
         if (result.error) setError(result.error)
         else {
-          setRole(result.role ?? (isAdmin ? 'user' : 'admin'))
+          setRole(result.role ?? nextRole)
           router.refresh()
         }
       } catch {
@@ -260,17 +263,25 @@ function RolButton({ userId, currentRole }: { userId: string; currentRole: strin
       <div className="flex items-center gap-2">
       {isPending && <span role="status" className="sr-only">Guardando cambio de rol</span>}
       <span className={`text-[10px] font-mono px-2 py-1 rounded ${
-        isAdmin ? 'bg-[#004317] text-white' : 'bg-[#c0c9bc]/30 text-[#2c1810]/60'
+        role === 'admin' ? 'bg-[#004317] text-white' : 'bg-[#c0c9bc]/30 text-[#2c1810]/60'
       }`}>
         {role}
       </span>
-      {canToggleLegacyRole && <button
-        onClick={handleToggle}
+      {canChangeRole && <select
+        aria-label={`Cambiar rol del usuario ${userId}`}
+        value={role}
+        onChange={event => {
+          const nextRole = event.target.value
+          event.currentTarget.value = role
+          if (isManagedRole(nextRole)) handleChange(nextRole)
+        }}
         disabled={isPending}
-        className="text-[10px] font-mono text-[#717a6f] hover:text-[#004317] underline transition-colors disabled:opacity-50"
+        className="text-[10px] font-mono text-[#717a6f] hover:text-[#004317] underline transition-colors disabled:opacity-50 bg-transparent"
       >
-        {isPending ? '...' : isAdmin ? 'Quitar admin' : 'Hacer admin'}
-      </button>}
+        <option value="admin">Admin</option>
+        <option value="staff">Personal</option>
+        <option value="user">Usuario</option>
+      </select>}
       </div>
       {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
     </div>

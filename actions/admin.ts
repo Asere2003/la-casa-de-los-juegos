@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { validateProduct } from '@/lib/admin/validateProduct'
 import { canChangeOrderStatus } from '@/lib/admin/orderStatus'
 import { recordAdminChange } from '@/lib/admin/recordChange'
+import { isManagedRole, type ManagedRole } from '@/lib/admin/rbac'
 
 function productWriteError(code?: string) {
   if (code === '42501') return 'No tienes permiso para modificar productos.'
@@ -245,10 +246,10 @@ export async function actualizarEstadoPedido(id: string, status: string) {
   return { success: true, status: saved.status as string, warning }
 }
 
-export async function cambiarRolUsuario(userId: string, nuevoRol: 'admin' | 'user', rolActual: 'admin' | 'user') {
+export async function cambiarRolUsuario(userId: string, nuevoRol: ManagedRole, rolActual: ManagedRole) {
   const access = await requireAdmin('users.manageRoles')
   if ('error' in access) return { error: access.error }
-  if (!['admin', 'user'].includes(nuevoRol) || !['admin', 'user'].includes(rolActual)) {
+  if (!isManagedRole(nuevoRol) || !isManagedRole(rolActual)) {
     return { error: 'El rol solicitado no es válido.' }
   }
   const { data: result, error } = await access.supabase.rpc('change_user_role_with_admin_log', {
@@ -267,6 +268,7 @@ export async function cambiarRolUsuario(userId: string, nuevoRol: 'admin' | 'use
   if (result === 'last_admin') return { error: 'No se puede quitar el rol al último administrador activo.' }
   if (result === 'conflict') return { error: 'El rol de este usuario cambió. Actualiza el listado e inténtalo de nuevo.' }
   if (result === 'not_found') return { error: 'El usuario ya no existe.' }
+  if (result === 'protected_owner') return { error: 'El rol de propietario solo puede modificarse mediante el procedimiento excepcional en Supabase.' }
   if (result === 'unchanged') return { success: true, role: nuevoRol }
   if (result !== 'updated') return { error: 'No se pudo confirmar el cambio de rol.' }
 

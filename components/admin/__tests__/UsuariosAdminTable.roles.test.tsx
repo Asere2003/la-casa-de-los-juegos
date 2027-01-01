@@ -23,8 +23,8 @@ describe('roles en la tabla de usuarios', () => {
 
   it('muestra el fallo sin cambiar el rol visible', async () => {
     cambiarRolUsuario.mockResolvedValue({ error: 'El rol cambió. Actualiza el listado.' })
-    render(<UsuariosAdminTable usuarios={usuarios} />)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Hacer admin' })[0])
+    render(<UsuariosAdminTable usuarios={usuarios} canManageRoles />)
+    fireEvent.change(screen.getAllByLabelText('Cambiar rol del usuario user-1')[0], { target: { value: 'admin' } })
     expect(await screen.findAllByRole('alert')).toHaveLength(1)
     expect(screen.getAllByRole('alert')[0]).toHaveTextContent('El rol cambió')
     expect(refresh).not.toHaveBeenCalled()
@@ -33,10 +33,10 @@ describe('roles en la tabla de usuarios', () => {
   it('ignora clics repetidos mientras espera la operación', async () => {
     let finish!: (value: { success: boolean; role: string }) => void
     cambiarRolUsuario.mockReturnValue(new Promise(resolve => { finish = resolve }))
-    render(<UsuariosAdminTable usuarios={usuarios} />)
-    const button = screen.getAllByRole('button', { name: 'Hacer admin' })[0]
-    fireEvent.click(button)
-    fireEvent.click(button)
+    render(<UsuariosAdminTable usuarios={usuarios} canManageRoles />)
+    const control = screen.getAllByLabelText('Cambiar rol del usuario user-1')[0]
+    fireEvent.change(control, { target: { value: 'admin' } })
+    fireEvent.change(control, { target: { value: 'admin' } })
     expect(cambiarRolUsuario).toHaveBeenCalledTimes(1)
     await act(async () => finish({ success: true, role: 'admin' }))
     expect(refresh).toHaveBeenCalledTimes(1)

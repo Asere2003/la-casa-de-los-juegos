@@ -1,0 +1,43 @@
+-- PLANTILLA MANUAL EXCEPCIONAL. Nunca agregar a las migraciones automáticas.
+-- Requiere autorización fuera de banda, UUID verificados y operador SQL con
+-- privilegios. Registrar la identidad real del operador en Supabase además
+-- del actor responsable en admin_change_log.
+begin;
+do $transfer$
+declare
+  v_old_owner uuid := null; -- cuenta owner actual, aunque esté suspendida
+  v_new_owner uuid := null; -- cuenta admin nueva, activa y verificada
+  v_actor uuid := null;     -- responsable owner/admin, activo y verificado
+begin
+  if v_old_owner is null or v_new_owner is null or v_actor is null
+    or v_old_owner = v_new_owner then
+    raise exception 'Select distinct existing accounts and responsible administrator explicitly';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(20261228, 1);
+  if not exists (
+    select 1 from public.profiles p join auth.users u on u.id = p.id
+    where p.id = v_actor and p.role in ('owner', 'admin')
+      and u.deleted_at is null and u.email_confirmed_at is not null
+      and (u.banned_until is null or u.banned_until <= pg_catalog.now())
+  ) then raise exception 'Responsible administrator is not active and verified'; end if;
+  if not exists (
+    select 1 from public.profiles p where p.id = v_old_owner and p.role = 'owner' for update
+  ) then raise exception 'Current owner role changed or account is missing'; end if;
+  if not exists (
+    select 1 from public.profiles p join auth.users u on u.id = p.id
+    where p.id = v_new_owner and p.role = 'admin'
+      and u.deleted_at is null and u.email_confirmed_at is not null
+      and (u.banned_until is null or u.banned_until <= pg_catalog.now())
+    for update of p
+  ) then raise exception 'New owner must be an active verified administrator'; end if;
+  update public.profiles set role = 'owner' where id = v_new_owner;
+  insert into public.admin_change_log
+    (actor_id, entity_type, entity_id, operation, field, old_value, new_value)
+  values (v_actor, 'user', v_new_owner, 'update', 'role', 'admin', 'owner');
+  update public.profiles set role = 'admin' where id = v_old_owner;
+  insert into public.admin_change_log
+    (actor_id, entity_type, entity_id, operation, field, old_value, new_value)
+  values (v_actor, 'user', v_old_owner, 'update', 'role', 'owner', 'admin');
+end;
+$transfer$;
+commit;

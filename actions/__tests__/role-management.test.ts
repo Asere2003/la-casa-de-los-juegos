@@ -28,11 +28,26 @@ describe('cambio de rol administrativo', () => {
       p_user_id: 'user-1', p_expected_role: 'user', p_new_role: 'admin',
     })
     expect(revalidatePath).toHaveBeenCalledWith('/[locale]/admin/usuarios', 'page')
+    expect(requireAdmin).toHaveBeenCalledWith('users.manageRoles')
+  })
+
+  it('permite a owner gestionar staff a través de la RPC auditada', async () => {
+    expect(await cambiarRolUsuario('user-1', 'staff', 'user')).toEqual({ success: true, role: 'staff' })
+    expect(rpc).toHaveBeenCalledWith('change_user_role_with_admin_log', {
+      p_user_id: 'user-1', p_expected_role: 'user', p_new_role: 'staff',
+    })
   })
 
   it('rechaza roles inesperados sin llamar a la base de datos', async () => {
     expect(await cambiarRolUsuario('user-1', 'owner' as 'admin', 'user')).toHaveProperty('error')
+    expect(await cambiarRolUsuario('user-1', 'user', 'owner' as 'admin')).toHaveProperty('error')
     expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('explica el bloqueo de owner devuelto por la RPC sin afirmar éxito', async () => {
+    rpc.mockResolvedValue({ data: 'protected_owner', error: null })
+    expect(await cambiarRolUsuario('user-1', 'admin', 'user')).toMatchObject({ error: expect.stringContaining('propietario') })
+    expect(revalidatePath).not.toHaveBeenCalled()
   })
 
   it.each([

@@ -2,12 +2,14 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import crypto from 'crypto'
 import { hasCapability } from '@/lib/admin/rbac'
+import { isActiveAuthUser } from '@/lib/supabase/requireAdmin'
 
 export async function POST() {
   // Solo admins pueden obtener firma
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!isActiveAuthUser(user)) return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
 
   const { data: profile } = await supabase
     .from('profiles')

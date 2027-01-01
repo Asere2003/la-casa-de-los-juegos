@@ -7,6 +7,7 @@ import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createServerClient } from '@supabase/ssr'
 import { hasCapability } from '@/lib/admin/rbac'
+import { isActiveAuthUser } from '@/lib/supabase/requireAdmin'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  if (!isActiveAuthUser(user)) return NextResponse.json({ error: 'Sin permisos' }, { status: 403 })
 
   const adminSupabase = createAdminClient()
   const { data: profile } = await adminSupabase
