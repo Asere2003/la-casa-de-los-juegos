@@ -75,6 +75,8 @@ export default function UsuariosAdminTable({ usuarios }: Props) {
         >
           <option value="">Todos los roles</option>
           <option value="admin">Admin</option>
+          <option value="owner">Propietario</option>
+          <option value="staff">Personal</option>
           <option value="user">Usuario</option>
         </select>
         {(search || filterRole) && (
@@ -230,9 +232,10 @@ function RolButton({ userId, currentRole }: { userId: string; currentRole: strin
   const [error, setError] = useState<string | null>(null)
   useEffect(() => setRole(currentRole), [currentRole])
   const isAdmin = role === 'admin'
+  const canToggleLegacyRole = role === 'admin' || role === 'user'
 
   function handleToggle() {
-    if (busy.current) return
+    if (busy.current || !canToggleLegacyRole) return
     if (!confirm(`¿Cambiar rol a ${isAdmin ? 'usuario' : 'admin'}?`)) return
     busy.current = true
     setError(null)
@@ -261,13 +264,13 @@ function RolButton({ userId, currentRole }: { userId: string; currentRole: strin
       }`}>
         {role}
       </span>
-      <button
+      {canToggleLegacyRole && <button
         onClick={handleToggle}
         disabled={isPending}
         className="text-[10px] font-mono text-[#717a6f] hover:text-[#004317] underline transition-colors disabled:opacity-50"
       >
         {isPending ? '...' : isAdmin ? 'Quitar admin' : 'Hacer admin'}
-      </button>
+      </button>}
       </div>
       {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
     </div>

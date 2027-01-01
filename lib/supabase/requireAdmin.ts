@@ -1,7 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { hasCapability, type Capability } from '@/lib/admin/rbac'
 
-export async function requireAdmin() {
+export async function requireCapability(capability: Capability) {
   const supabase = await createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) return { error: 'No autenticado' } as const
@@ -13,6 +14,11 @@ export async function requireAdmin() {
     .eq('id', user.id)
     .single()
 
-  if (profileError || profile?.role !== 'admin') return { error: 'No autorizado' } as const
+  if (profileError || !hasCapability(profile?.role, capability)) return { error: 'No autorizado' } as const
   return { supabase, user }
+}
+
+// Compatibilidad con las acciones existentes; todas requieren una capacidad administrativa.
+export async function requireAdmin(capability: Capability = 'dashboard.view') {
+  return requireCapability(capability)
 }

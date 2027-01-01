@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createServerClient } from '@supabase/ssr'
+import { hasCapability } from '@/lib/admin/rbac'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   const { data: profile } = await adminSupabase
     .from('profiles').select('role').eq('id', user.id).single()
 
-  if (profile?.role !== 'admin') {
+  if (!hasCapability(profile?.role, 'gallery.manage')) {
     return NextResponse.json({ error: 'Sin permisos' }, { status: 403 })
   }
 

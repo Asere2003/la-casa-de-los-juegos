@@ -52,7 +52,7 @@ async function validateProductForSave(supabase: ReturnType<typeof createAdminCli
 
 // ── Crear producto ──────────────────────────────────────────
 export async function crearProducto(formData: FormData) {
-  const access = await requireAdmin()
+  const access = await requireAdmin('products.manage')
   if ('error' in access) return { error: access.error }
   const supabase = createAdminClient()
 
@@ -96,7 +96,7 @@ export async function crearProducto(formData: FormData) {
 
 // ── Editar producto ─────────────────────────────────────────
 export async function editarProducto(id: string, formData: FormData) {
-  const access = await requireAdmin()
+  const access = await requireAdmin('products.manage')
   if ('error' in access) return { error: access.error }
   const supabase = createAdminClient()
 
@@ -142,7 +142,7 @@ export async function editarProducto(id: string, formData: FormData) {
 
 // ── Toggle activo/inactivo ──────────────────────────────────
 export async function toggleActivo(id: string, active: boolean) {
-  const access = await requireAdmin()
+  const access = await requireAdmin('products.manage')
   if ('error' in access) return { error: access.error }
   const { data: saved, error } = await access.supabase.rpc('toggle_product_with_admin_log', {
     p_product_id: id, p_field: 'active', p_value: active,
@@ -156,7 +156,7 @@ export async function toggleActivo(id: string, active: boolean) {
 
 // ── Toggle destacado ────────────────────────────────────────
 export async function toggleDestacado(id: string, featured: boolean) {
-  const access = await requireAdmin()
+  const access = await requireAdmin('products.manage')
   if ('error' in access) return { error: access.error }
   const { data: saved, error } = await access.supabase.rpc('toggle_product_with_admin_log', {
     p_product_id: id, p_field: 'featured', p_value: featured,
@@ -170,7 +170,7 @@ export async function toggleDestacado(id: string, featured: boolean) {
 
 // ── Borrar producto (solo si no tiene pedidos) ──────────────
 export async function borrarProducto(id: string) {
-  const access = await requireAdmin()
+  const access = await requireAdmin('products.manage')
   if ('error' in access) return { error: access.error }
 
   // La RPC usa el JWT de la sesión, no la clave de servicio ni un actor enviado
@@ -199,7 +199,7 @@ export async function borrarProducto(id: string) {
 
 // ── Actualizar estado de pedido ─────────────────────────────
 export async function actualizarEstadoPedido(id: string, status: string) {
-  const access = await requireAdmin()
+  const access = await requireAdmin('orders.manage')
   if ('error' in access) return { error: access.error }
   const supabase = createAdminClient()
 
@@ -246,7 +246,7 @@ export async function actualizarEstadoPedido(id: string, status: string) {
 }
 
 export async function cambiarRolUsuario(userId: string, nuevoRol: 'admin' | 'user', rolActual: 'admin' | 'user') {
-  const access = await requireAdmin()
+  const access = await requireAdmin('users.manageRoles')
   if ('error' in access) return { error: access.error }
   if (!['admin', 'user'].includes(nuevoRol) || !['admin', 'user'].includes(rolActual)) {
     return { error: 'El rol solicitado no es válido.' }

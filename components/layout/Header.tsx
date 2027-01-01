@@ -9,6 +9,7 @@ import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { getCategories } from '@/lib/supabase/queries'
 import { useCartStore } from '@/store/cartStore'
+import { hasCapability } from '@/lib/admin/rbac'
 
 const localeLabels: Record<string, string> = { es: 'ES', en: 'EN', cat: 'CAT' }
 const productLanguageSwitchKey = 'product-language-switch'
@@ -265,7 +266,7 @@ export default function Header() {
       setUser(session?.user ?? null)
       if (session?.user) {
         supabase.from('profiles').select('role').eq('id', session.user.id).single()
-          .then(({ data }) => setIsAdmin(data?.role === 'admin'))
+          .then(({ data }) => setIsAdmin(hasCapability(data?.role, 'dashboard.view')))
       } else {
         setIsAdmin(false)
       }
@@ -274,7 +275,7 @@ export default function Header() {
       setUser(session?.user ?? null)
       if (session?.user) {
         supabase.from('profiles').select('role').eq('id', session.user.id).single()
-          .then(({ data }) => setIsAdmin(data?.role === 'admin'))
+          .then(({ data }) => setIsAdmin(hasCapability(data?.role, 'dashboard.view')))
       } else {
         setIsAdmin(false)
       }

@@ -2,6 +2,7 @@ import UsuariosAdminTable from '@/components/admin/UsuariosAdminTable'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
+import { hasCapability } from '@/lib/admin/rbac'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +23,7 @@ export default async function AdminUsuariosPage({
     .eq('id', user.id)
     .single()
 
-  if (profile?.role !== 'admin') redirect(`/${locale}`)
+  if (!hasCapability(profile?.role, 'users.manageRoles')) redirect(`/${locale}`)
 
   // ← Cliente de servicio que salta RLS
   const supabaseAdmin = createServiceClient(

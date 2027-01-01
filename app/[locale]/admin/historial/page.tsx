@@ -20,7 +20,7 @@ export default async function AdminActivityPage({ params, searchParams }: {
   searchParams: Promise<ActivitySearchParams>
 }) {
   const [{ locale }, search] = await Promise.all([params, searchParams])
-  const auth = await requireAdmin()
+  const auth = await requireAdmin('activity.view')
   if ('error' in auth) redirect(auth.error === 'No autenticado' ? `/${locale}/login` : `/${locale}/`)
   const messages = await getMessages({ locale })
   const orderLabels = (messages as { cuenta?: { pedidos?: Record<string, string> } }).cuenta?.pedidos ?? {}

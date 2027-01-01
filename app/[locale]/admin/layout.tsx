@@ -2,6 +2,7 @@ import AdminMobileNav from '@/components/admin/AdminMobileNav'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { hasCapability } from '@/lib/admin/rbac'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ export default async function AdminLayout({
     .eq('id', user.id)
     .single()
 
-  if (profile?.role !== 'admin') redirect(`/${locale}/`)
+  if (!hasCapability(profile?.role, 'dashboard.view')) redirect(`/${locale}/`)
 
   return (
     <div className="min-h-screen bg-[#fff8f6] pt-20">

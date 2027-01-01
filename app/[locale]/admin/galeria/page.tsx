@@ -7,6 +7,7 @@ import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createServerClient } from '@supabase/ssr'
 import { redirect } from 'next/navigation'
+import { hasCapability } from '@/lib/admin/rbac'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +30,7 @@ export default async function AdminGaleriaPage() {
     .eq('id', user.id)
     .single()
 
-  if (profile?.role !== 'admin') redirect('/')
+  if (!hasCapability(profile?.role, 'gallery.manage')) redirect('/')
 
   // Cargar todas las fotos (admin ve también las invisibles)
   const { data: photos } = await adminSupabase

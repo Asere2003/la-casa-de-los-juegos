@@ -11,7 +11,7 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const access = await requireAdmin()
+  const access = await requireAdmin('gallery.manage')
   if ('error' in access) return NextResponse.json({ error: access.error }, { status: access.error === 'No autenticado' ? 401 : 403 })
 
   const { id } = await params
@@ -45,7 +45,7 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const access = await requireAdmin()
+  const access = await requireAdmin('gallery.manage')
   if ('error' in access) return NextResponse.json({ error: access.error }, { status: access.error === 'No autenticado' ? 401 : 403 })
 
   const { id } = await params

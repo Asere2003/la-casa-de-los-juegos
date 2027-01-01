@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/supabase/requireAdmin'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  const access = await requireAdmin()
+  const access = await requireAdmin('analytics.view')
   if ('error' in access) return NextResponse.json({ error: access.error }, { status: access.error === 'No autenticado' ? 401 : 403 })
 
   try {
